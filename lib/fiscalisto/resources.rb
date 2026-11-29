@@ -683,7 +683,7 @@ module Fiscalisto
 
     # Listar los cambios a los ajustes
     #
-    # Como Ajustes › Cambios en la app: cada ajuste de la empresa que alguien cambió (por ahora la cobranza automática y los horarios), de qué a qué, quién, por dónde y cuándo, del más reciente al más antiguo. Valen para toda la empresa: cualquiera de sus emisores lee los mismos.
+    # Como Ajustes › Cambios en la app: cada ajuste de la empresa que alguien cambió (la cobranza automática, los horarios, cuándo se piden aprobaciones, los pasos de aprobación de cada flujo, el flujo de compras y cada factura recurrente), de qué a qué, quién, por dónde y cuándo, del más reciente al más antiguo. Valen para toda la empresa: cualquiera de sus emisores lee los mismos.
     #
     # GET /v1/setting_changes
     # https://fiscalisto.com/docs/api/referencia/emisores/list-setting-changes
@@ -692,7 +692,7 @@ module Fiscalisto
     # @option params [Integer] :limit Cuántos por página, de 1 a 100.
     # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :issuer Solo los de este emisor (iss_…).
-    # @option params [String] :setting Solo los de este ajuste, por ejemplo cobranza.dias-credito.
+    # @option params [String] :setting Solo los de este ajuste, por ejemplo cobranza.dias-credito; recurring_invoice.rin_… para todos los de una fac…
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -739,6 +739,13 @@ module Fiscalisto
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
     # @option params [Hash] :ine Complemento INE (procesos electorales).
     # @option params [Array] :leyendas Complemento de leyendas fiscales.
     # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
@@ -750,6 +757,7 @@ module Fiscalisto
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
     # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
@@ -824,6 +832,13 @@ module Fiscalisto
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
     # @option params [Hash] :ine Complemento INE (procesos electorales).
     # @option params [Array] :leyendas Complemento de leyendas fiscales.
     # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
@@ -835,6 +850,7 @@ module Fiscalisto
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
     # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
@@ -918,6 +934,13 @@ module Fiscalisto
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
     # @option params [Hash] :ine Complemento INE (procesos electorales).
     # @option params [Array] :leyendas Complemento de leyendas fiscales.
     # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
@@ -929,6 +952,7 @@ module Fiscalisto
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
     # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
@@ -1088,6 +1112,13 @@ module Fiscalisto
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
     # @option params [Hash] :ine Complemento INE (procesos electorales).
     # @option params [Array] :leyendas Complemento de leyendas fiscales.
     # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
@@ -1099,6 +1130,7 @@ module Fiscalisto
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
     # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
@@ -1912,6 +1944,13 @@ module Fiscalisto
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
     # @option params [Hash] :ine Complemento INE (procesos electorales).
     # @option params [Array] :leyendas Complemento de leyendas fiscales.
     # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
@@ -1923,6 +1962,7 @@ module Fiscalisto
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
     # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
@@ -2903,7 +2943,7 @@ module Fiscalisto
 
     # Archivo para pagar la nómina en el banco
     #
-    # El archivo de dispersión que paga el neto de cada empleado desde el portal de su banco: BBVA (Net Cash), Banamex (BancaNet, layout D), Banorte (Banorte en su Empresa), Santander (Enlace) o un CSV de SPEI para cualquier banco. Toma los recibos de nómina timbrados (y no cancelados) con esa fecha de pago, los suma por empleado y le paga a la CLABE de su ficha (clabe en el empleado): a la misma institución por cuenta, a otra por SPEI. No cobra ni mueve dinero: usted lo sube al banco y lo autoriza ahí. Quien no se puede pagar (sin CLABE, otro banco en Santander) va en excluded con su razón. Suba el primero como prueba: cada portal lo valida antes de cargar nada.
+    # El archivo de dispersión que paga el neto de cada empleado desde el portal de su banco: BBVA (Net Cash), Banamex (BancaNet, layout D), Banorte (Banorte en su Empresa), Santander (Enlace), HSBC (HSBCnet), Scotiabank (ScotiaWeb), Inbursa (Inbursa en la Red), BanBajío (BajíoNet), Afirme (AfirmeNet) o un CSV de SPEI para cualquier banco. Toma los recibos de nómina timbrados (y no cancelados) con esa fecha de pago, los suma por empleado y le paga a la CLABE de su ficha (clabe en el empleado): a la misma institución por cuenta, a otra por SPEI. No cobra ni mueve dinero: usted lo sube al banco y lo autoriza ahí. Quien no se puede pagar (sin CLABE, otro banco en Santander) va en excluded con su razón. Suba el primero como prueba: cada portal lo valida antes de cargar nada.
     #
     # POST /v1/payroll_bank_files
     # https://fiscalisto.com/docs/api/referencia/nomina/create-payroll-bank-file
@@ -9028,6 +9068,241 @@ module Fiscalisto
     end
   end
 
+  # Punto de venta: fiscalisto.pos.
+  class PosResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Listar cajas de Punto de venta
+    #
+    # Las cajas registradoras configuradas del emisor, con su giro, modo de corte y banderas de KDS y lealtad.
+    #
+    # GET /v1/pos/registers
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/list-pos-registers
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_registers(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/registers", params, opts, kw, send: :query)
+    end
+
+    # Listar turnos y cortes de caja
+    #
+    # Los turnos abiertos y cerrados de las cajas del emisor, con ventas brutas, fondo inicial y diferencias de Corte Z.
+    #
+    # GET /v1/pos/sessions
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/list-pos-sessions
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :limit Cuántos turnos devolver, de 1 a 100.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_sessions(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/sessions", params, opts, kw, send: :query)
+    end
+
+    # Consultar reporte operativo de Punto de venta
+    #
+    # Resumen de ventas brutas, ventas netas, devoluciones, descuentos, propinas, ticket promedio y alertas antifraude del periodo.
+    #
+    # GET /v1/pos/reports
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/get-pos-report
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :period Periodo a consultar: `today`, `7d`, `30d` o `month`.
+    # @option params [String] :register_id Limitar el reporte a una sola caja registradora.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_report(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/reports", params, opts, kw, send: :query)
+    end
+
+    # Listar comandas activas en cocina y barra (KDS)
+    #
+    # Las comandas pendientes, en preparación o listas en la pantalla de cocina y barra (KDS), filtrables por estación.
+    #
+    # GET /v1/pos/kds
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/list-pos-kds-orders
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :station Estación: `all`, `cocina` o `barra`.
+    # @option params [Boolean] :include_bumped Si es `true`, incluye comandas entregadas recientemente.
+    # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_kds_orders(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/kds", params, opts, kw, send: :query)
+    end
+
+    # Enviar comanda a la pantalla de cocina o barra (KDS)
+    #
+    # Crea una nueva comanda en el tablero KDS y clasifica automáticamente cada platillo entre cocina y barra.
+    #
+    # POST /v1/pos/kds
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/create-pos-kds-order
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :label (obligatorio) Nombre de la mesa, barra o pedido (ej.
+    # @option params [String] :station Estación destino: `all` (clasifica cada platillo), `cocina` o `barra`.
+    # @option params [String] :priority Prioridad en pantalla: `normal` o `rush` (urgente).
+    # @option params [String] :register_name Nombre opcional de la caja que envía la comanda.
+    # @option params [String] :note Nota general para cocina o barra.
+    # @option params [Array] :items (obligatorio) Artículos incluidos en la comanda.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_kds_order(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/kds", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Actualizar estado o prioridad de una comanda KDS
+    #
+    # Cambia el estado de la comanda (`pending`, `preparing`, `ready`, `bumped`, `cancelled`), su prioridad o marca un artículo individual.
+    #
+    # POST /v1/pos/kds/{id}/status
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/update-pos-kds-order
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :status Nuevo estado de la comanda en pantalla.
+    # @option params [String] :priority Cambiar prioridad (`normal` o `rush`).
+    # @option params [Integer] :toggle_item_index Índice del artículo (base 0) a marcar o desmarcar como listo.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_kds_order(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/kds/#{Core.path(id)}/status", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar tarjetas de regalo y monederos
+    #
+    # Devuelve las tarjetas de regalo recargables (`GC-…`) o monederos de tienda (`SC-…`) del emisor con su saldo e historial.
+    #
+    # GET /v1/pos/gift_cards
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/list-pos-gift-cards
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :kind Filtrar por tipo: `gift_card`, `store_credit` o `all`.
+    # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_gift_cards(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/gift_cards", params, opts, kw, send: :query)
+    end
+
+    # Emitir una tarjeta de regalo recargable
+    #
+    # Genera una tarjeta de regalo recargable (`GC-XXXXXX`) con saldo inicial e historial inmutable de movimientos.
+    #
+    # POST /v1/pos/gift_cards
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/create-pos-gift-card
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Numeric] :amount (obligatorio) Saldo inicial en pesos MXN.
+    # @option params [String] :method Clave SAT de forma de pago del cobro (por omisión `01`).
+    # @option params [String] :customer_name Nombre opcional del titular de la tarjeta.
+    # @option params [String] :customer_email Correo opcional del titular.
+    # @option params [String] :customer_phone Teléfono opcional del titular.
+    # @option params [String] :note Nota opcional de emisión.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_gift_card(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/gift_cards", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Recargar saldo a una tarjeta de regalo
+    #
+    # Suma saldo de forma atómica a una tarjeta de regalo existente (`GC-XXXXXX`) y registra la recarga en su historial.
+    #
+    # POST /v1/pos/gift_cards/{code}/reload
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/reload-pos-gift-card
+    #
+    # @param code [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Numeric] :amount (obligatorio) Monto a recargar en pesos MXN.
+    # @option params [String] :method Clave SAT de forma de pago de la recarga.
+    # @option params [String] :note Nota opcional de la recarga.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def reload_gift_card(code, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/gift_cards/#{Core.path(code)}/reload", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar cuentas de puntos de lealtad
+    #
+    # Consulta los clientes frecuentes inscritos al programa de puntos de Punto de venta (`LY-XXXXXX`).
+    #
+    # GET /v1/pos/loyalty
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/list-pos-loyalty-accounts
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :search Buscar por código `LY-…`, nombre, correo, teléfono o RFC.
+    # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_loyalty_accounts(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/pos/loyalty", params, opts, kw, send: :query)
+    end
+
+    # Inscribir un cliente al programa de lealtad
+    #
+    # Registra una cuenta de puntos de lealtad (`LY-XXXXXX`) de forma idempotente por correo, teléfono o RFC.
+    #
+    # POST /v1/pos/loyalty
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/create-pos-loyalty-account
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :customer_name (obligatorio) Nombre completo del cliente frecuente.
+    # @option params [String] :customer_email Correo electrónico del cliente.
+    # @option params [String] :customer_phone Teléfono del cliente (mínimo 7 dígitos).
+    # @option params [String] :customer_tax_id RFC opcional del cliente.
+    # @option params [Integer] :initial_points Puntos de bienvenida iniciales (por omisión 0).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_loyalty_account(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/loyalty", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
   # Contabilidad: fiscalisto.accounting.
   class AccountingResource
     def initialize(client)
@@ -10923,7 +11198,7 @@ module Fiscalisto
     # @option params [Hash] :schedule (obligatorio) Cada cuánto y a qué hora se timbra.
     # @option params [Hash] :invoice (obligatorio) La factura que se repite: el cuerpo de POST /v1/invoices, sin issuer, folio, date, global ni metadata.
     # @option params [Boolean] :send_email Mandar cada factura al correo del cliente (customer.email o el del catálogo).
-    # @option params [String] :catch_up Si quedaron periodos sin timbrar (sin timbres, en pausa con su fecha pasada): all los timbra todos, cada uno…
+    # @option params [String] :catch_up Si quedaron periodos sin timbrar (sin timbres, el plan vencido): all los timbra todos, cada uno con su mes; l…
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -10984,7 +11259,7 @@ module Fiscalisto
     # @option params [Hash] :schedule Cada cuánto y a qué hora se timbra.
     # @option params [Hash] :invoice La factura completa que se repite desde la siguiente vez (reemplaza la anterior).
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
-    # @option params [String] :catch_up Si quedaron periodos sin timbrar: all los timbra todos, cada uno con su mes; latest solo el más reciente.
+    # @option params [String] :catch_up Si quedaron periodos sin timbrar: all los timbra todos, cada uno con su mes; latest solo el más reciente; rev…
     # @option params [Boolean] :active false la pausa; true la reanuda desde hoy, sin timbrar las fechas que pasaron en pausa.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -12407,6 +12682,11 @@ module Fiscalisto
     # Autofactura.
     def tickets
       @tickets ||= TicketsResource.new(self)
+    end
+
+    # Punto de venta.
+    def pos
+      @pos ||= PosResource.new(self)
     end
 
     # Contabilidad.
