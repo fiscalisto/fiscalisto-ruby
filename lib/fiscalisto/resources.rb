@@ -3000,7 +3000,7 @@ module Fiscalisto
 
     # Calcular un aguinaldo, PTU o finiquito sin timbrar
     #
-    # El recibo extraordinario como se timbraría (lo que paga, su parte exenta, el ISR con los dos cálculos y el neto), sin timbrar ni usar timbres, con el confirmation_token que lo timbra tal cual.
+    # El recibo extraordinario como se timbraría (lo que paga, su parte exenta, el ISR con los dos cálculos y el neto), sin timbrar ni usar timbres, con el confirmation_token que lo timbra tal cual. Con end_date simula el finiquito o la liquidación de un empleado sin baja registrada (cuánto costaría que se vaya): no lo da de baja, no deja movimiento en el IMSS y no se puede timbrar.
     #
     # POST /v1/payroll_receipts/extraordinary/preview
     # https://fiscalisto.com/docs/api/referencia/nomina/preview-extraordinary-payroll-receipt
@@ -3019,6 +3019,7 @@ module Fiscalisto
     # @option params [Numeric] :vacation_days_owed finiquito: los días de vacaciones de años de servicio cumplidos que no disfrutó ni han prescrito; se pagan co…
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [String] :end_date finiquito: un último día trabajado supuesto, para simular el finiquito o la liquidación sin dar de baja al em…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -6704,7 +6705,7 @@ module Fiscalisto
 
     # Ver la asistencia de un periodo
     #
-    # El registro de jornada del emisor (LFT art. 132) del periodo, por empleado: minutos trabajados contra su horario, faltas, retardos, días sin salida, marcas con notas y horas extra dobles y triples por semana. Con employee, también cada día y cada marca (con sus correcciones). Hasta 92 días a la vez.
+    # El registro de jornada del emisor (LFT art. 132) del periodo, por empleado: minutos trabajados contra su horario, faltas, retardos, días sin salida, marcas con notas y horas extra dobles y triples por semana. Con employee, también cada día y cada marca (con sus correcciones). Hasta 366 días (un año) a la vez.
     #
     # GET /v1/attendance
     # https://fiscalisto.com/docs/api/referencia/asistencia/get-attendance
@@ -6712,7 +6713,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :issuer Solo los de este emisor (iss_…).
     # @option params [String] :from (obligatorio) Primer día, AAAA-MM-DD.
-    # @option params [String] :to (obligatorio) Último día, AAAA-MM-DD (hasta 92 días después de from).
+    # @option params [String] :to (obligatorio) Último día, AAAA-MM-DD (hasta 366 días después de from).
     # @option params [String] :employee Solo este empleado (emp_…), con sus días y marcas.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -6809,6 +6810,7 @@ module Fiscalisto
     # @option params [Integer] :break_minutes Minutos de descanso dentro de un turno de un tramo.
     # @option params [Boolean] :break_paid El descanso cuenta como jornada: el trabajador no puede salir del lugar (LFT art.
     # @option params [String] :color Su color en el calendario.
+    # @option params [Boolean] :long_shift true: guardia de más de 12 horas (24×24, 24×48), de un tramo y hasta 24 horas (08:00 a 08:00), pactada como j…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -6830,6 +6832,7 @@ module Fiscalisto
     # @option params [Integer] :break_minutes Minutos de descanso dentro de un turno de un tramo.
     # @option params [Boolean] :break_paid El descanso cuenta como jornada: el trabajador no puede salir del lugar (LFT art.
     # @option params [String] :color Su color en el calendario.
+    # @option params [Boolean] :long_shift true: guardia de más de 12 horas (24×24, 24×48), de un tramo y hasta 24 horas (08:00 a 08:00), pactada como j…
     # @option params [Boolean] :archived true lo archiva: ya no se puede poner en días ni roles nuevos; los días que ya lo tienen lo conservan.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -6895,7 +6898,7 @@ module Fiscalisto
 
     # Ver las reglas de asistencia
     #
-    # Como Asistencia › Horario y reglas: la tolerancia, la jornada de la empresa, cómo llegan las horas extra a la nómina, los días festivos propios y cuánto se aceptan las marcas sin conexión.
+    # Como Asistencia › Horario y reglas y Reloj checador: la tolerancia, la jornada de la empresa, cómo llegan las horas extra a la nómina, los días festivos propios, cuánto se aceptan las marcas sin conexión, cómo se checa (formas, ubicación, foto), si solo funcionan checadores aprobados y la apariencia del checador.
     #
     # GET /v1/attendance/settings
     # https://fiscalisto.com/docs/api/referencia/asistencia/get-attendance-settings
@@ -6911,7 +6914,7 @@ module Fiscalisto
 
     # Cambiar las reglas de asistencia
     #
-    # Cambia solo lo que manda. Son de toda la empresa: una llave limitada a algunos emisores no las cambia (issuer_not_allowed). Un horario que la ley no permite: 400 attendance_invalid.
+    # Cambia solo lo que manda. Son de toda la empresa: una llave limitada a algunos emisores no las cambia (issuer_not_allowed). Un horario que la ley no permite, o pedir foto sin aceptar antes el aviso de privacidad (photo_privacy_ack): 400 attendance_invalid.
     #
     # POST /v1/attendance/settings
     # https://fiscalisto.com/docs/api/referencia/asistencia/update-attendance-settings
@@ -6926,6 +6929,27 @@ module Fiscalisto
     # @option params [Integer] :weekly_hours Jornada semanal de la empresa en horas, si es menor que la de la ley; null sigue la ley.
     # @option params [String] :daily_jornada agreed: la del horario de cada quien; law: a lo más la de la ley según el turno (8 h diurna, 7 h nocturna, 7…
     # @option params [Integer] :offline_hours Horas que se acepta una marca guardada sin conexión en el teléfono (0: ninguna).
+    # @option params [Array] :methods Cómo se checa: kiosk_qr (el código del checador), printed_qr (el QR impreso), kiosk_pin (número y NIP en el c…
+    # @option params [String] :location_policy La ubicación al marcar por teléfono: off (no se pide), flag (se pide y la marca queda con nota si está lejos)…
+    # @option params [String] :photo_policy Foto al checar: off, optional (se pide, puede omitirse y la marca queda con nota) o required (sin foto se rec…
+    # @option params [Integer] :photo_days Días que se guarda cada foto antes de borrarse (7 a 365).
+    # @option params [Boolean] :photo_privacy_ack true acepta el aviso de privacidad de las fotos (la foto de la cara es un dato personal, LFPDPPP): se necesit…
+    # @option params [Boolean] :approved_kiosks_only true: el NIP, las marcas sin conexión y los códigos por adelantado solo funcionan en tabletas aprobadas como…
+    # @option params [Boolean] :brand_logo true: el checador y el enlace de cada persona muestran el logo de la empresa.
+    # @option params [String] :brand_color El color del checador y del enlace: teal, blue, violet, amber, rose o slate; null el de Fiscalisto.
+    # @option params [String] :welcome_message Un mensaje de bienvenida en el checador (hasta 140 caracteres), o null.
+    # @option params [Integer] :overtime_tolerance_minutes Tolerancia de horas extra: minutos después de la salida antes de contar horas extra (0 a 60); null: la misma…
+    # @option params [Integer] :early_leave_tolerance_minutes Tolerancia de salida anticipada: minutos antes de la salida que no cuentan como salida anticipada (0 a 60); n…
+    # @option params [Integer] :round_minutes Redondeo de marcas: 0 (como se marcó), 5, 10 o 15 minutos.
+    # @option params [String] :round_mode Hacia dónde se redondea: nearest (al más cercano), company (a favor de la empresa: entrada hacia arriba, sali…
+    # @option params [Boolean] :early_arrival_overtime true (por omisión): llegar antes de la entrada cuenta como horas extra; false: el día cuenta desde la hora de…
+    # @option params [Integer] :overtime_block_minutes Bloque mínimo de horas extra: 0 (cada minuto), 15, 30 o 60.
+    # @option params [Integer] :lates_per_absence Retardos que suman una falta (2 a 10), o null para apagarlo.
+    # @option params [String] :lates_scope Dónde se cuentan esos retardos: period (el periodo de pago) o month (el mes de calendario).
+    # @option params [Integer] :pair_hours Horas para emparejar: cuánto espera una entrada a su salida (12 a 26; por omisión 16).
+    # @option params [Boolean] :guardia_overtime Pagar como horas extra lo que pase de la semana legal en guardias (24×24, 24×48).
+    # @option params [Boolean] :correction_requests true: cada empleado puede pedir desde su enlace una corrección (una marca que olvidó o que hizo mal), con su…
+    # @option params [Integer] :correction_days Hasta cuántos días atrás puede pedirla (1 a 31).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -6964,8 +6988,17 @@ module Fiscalisto
     # @option params [Numeric] :latitude Su latitud; con longitude, las marcas por teléfono deben ser cerca.
     # @option params [Numeric] :longitude Su longitud.
     # @option params [Integer] :radius_m Hasta cuántos metros de ahí se puede marcar (30 a 5,000).
-    # @option params [Boolean] :ask_location true (por omisión): pide la ubicación al marcar por teléfono.
-    # @option params [Boolean] :kiosk_pin true (por omisión): el checador del lugar pide el PIN de cada persona.
+    # @option params [Boolean] :ask_location false: no pide la ubicación al marcar por teléfono (location_policy off en este lugar); true la vuelve a pedi…
+    # @option params [Boolean] :kiosk_pin false quita el NIP de las formas de checar de este lugar; true lo agrega.
+    # @option params [Array] :methods Sus propias formas de checar (kiosk_qr, printed_qr, kiosk_pin, remote); null: las de la empresa.
+    # @option params [String] :location_policy Su propia regla de ubicación (off, flag, block); null: la de la empresa.
+    # @option params [String] :photo_policy Su propia foto al checar (off, optional, required); null: la de la empresa.
+    # @option params [Integer] :offline_hours Sus propias horas para aceptar una marca sin conexión (0 a 168); null: las de la empresa.
+    # @option params [Integer] :tolerance_minutes Su propia tolerancia de retardo (0 a 60); null: la de la empresa.
+    # @option params [Integer] :overtime_tolerance_minutes Su propia tolerancia de horas extra (0 a 60); null: la de la empresa.
+    # @option params [Integer] :early_leave_tolerance_minutes Su propia tolerancia de salida anticipada (0 a 60); null: la de la empresa.
+    # @option params [Integer] :round_minutes Su propio redondeo de marcas (0, 5, 10 o 15); null: el de la empresa.
+    # @option params [String] :round_mode Su propia dirección del redondeo (nearest, company, employee); null: la de la empresa.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -6975,7 +7008,7 @@ module Fiscalisto
 
     # Actualizar un lugar de asistencia
     #
-    # Cambia solo lo que manda; con archived: true lo archiva y su checador deja de funcionar.
+    # Cambia solo lo que manda; con archived: true lo archiva y su checador deja de funcionar. Sus reglas (methods, location_policy, photo_policy, offline_hours) son suyas; null vuelve a las de la empresa.
     #
     # POST /v1/attendance/sites/{id}
     # https://fiscalisto.com/docs/api/referencia/asistencia/update-attendance-site
@@ -6988,8 +7021,17 @@ module Fiscalisto
     # @option params [Numeric] :latitude Su latitud; con longitude, las marcas por teléfono deben ser cerca.
     # @option params [Numeric] :longitude Su longitud.
     # @option params [Integer] :radius_m Hasta cuántos metros de ahí se puede marcar (30 a 5,000).
-    # @option params [Boolean] :ask_location true (por omisión): pide la ubicación al marcar por teléfono.
-    # @option params [Boolean] :kiosk_pin true (por omisión): el checador del lugar pide el PIN de cada persona.
+    # @option params [Boolean] :ask_location false: no pide la ubicación al marcar por teléfono (location_policy off en este lugar); true la vuelve a pedi…
+    # @option params [Boolean] :kiosk_pin false quita el NIP de las formas de checar de este lugar; true lo agrega.
+    # @option params [Array] :methods Sus propias formas de checar (kiosk_qr, printed_qr, kiosk_pin, remote); null: las de la empresa.
+    # @option params [String] :location_policy Su propia regla de ubicación (off, flag, block); null: la de la empresa.
+    # @option params [String] :photo_policy Su propia foto al checar (off, optional, required); null: la de la empresa.
+    # @option params [Integer] :offline_hours Sus propias horas para aceptar una marca sin conexión (0 a 168); null: las de la empresa.
+    # @option params [Integer] :tolerance_minutes Su propia tolerancia de retardo (0 a 60); null: la de la empresa.
+    # @option params [Integer] :overtime_tolerance_minutes Su propia tolerancia de horas extra (0 a 60); null: la de la empresa.
+    # @option params [Integer] :early_leave_tolerance_minutes Su propia tolerancia de salida anticipada (0 a 60); null: la de la empresa.
+    # @option params [Integer] :round_minutes Su propio redondeo de marcas (0, 5, 10 o 15); null: el de la empresa.
+    # @option params [String] :round_mode Su propia dirección del redondeo (nearest, company, employee); null: la de la empresa.
     # @option params [Boolean] :archived true lo archiva (su checador deja de funcionar); false lo regresa.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -7015,7 +7057,7 @@ module Fiscalisto
 
     # Cambiar la asistencia de un empleado
     #
-    # Su lugar, su horario propio (null: el de la empresa), su rol de turnos (desde un día) o home office; lo que no mande queda igual.
+    # Su lugar, su horario propio (null: el de la empresa), su rol de turnos (desde un día), home office, sus formas de checar y su foto al checar (null: las de su lugar); lo que no mande queda igual.
     #
     # POST /v1/attendance/people/{id}
     # https://fiscalisto.com/docs/api/referencia/asistencia/update-attendance-person
@@ -7026,11 +7068,151 @@ module Fiscalisto
     # @option params [Array] :schedule Su horario propio; null: la jornada de la empresa.
     # @option params [Hash] :rotation Su rol de turnos (reemplaza su semana), o null para quitarlo.
     # @option params [Boolean] :remote_allowed true: puede marcar fuera de su lugar (home office), con su ubicación.
+    # @option params [Array] :methods Sus propias formas de checar (kiosk_qr, printed_qr, kiosk_pin); null: las de su lugar.
+    # @option params [String] :photo_policy Su propia foto al checar (off, optional, required); null: la de su lugar.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
     def update_person(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/attendance/people/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar los checadores
+    #
+    # Las tabletas de Reloj checador › Checadores (akc_…): las aprobadas, las que esperan aprobación (con el código que muestran) y las dadas de baja. Todas en una página.
+    #
+    # GET /v1/attendance/kiosks
+    # https://fiscalisto.com/docs/api/referencia/asistencia/list-attendance-kiosks
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_kiosks(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/attendance/kiosks", params, opts, kw, send: :query)
+    end
+
+    # Aprobar un checador
+    #
+    # Aprueba la tableta que muestra code al abrir el checador de un lugar (el código dura 30 minutos), con un nombre. Desde ahí acepta NIP y marcas sin conexión aunque «Solo checadores aprobados» esté activo.
+    #
+    # POST /v1/attendance/kiosks/approve
+    # https://fiscalisto.com/docs/api/referencia/asistencia/approve-attendance-kiosk
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :code (obligatorio) Los seis números que muestra la tableta al abrir el checador del lugar (duran 30 minutos).
+    # @option params [String] :name Su nombre: «Tableta de la entrada».
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def approve_kiosk(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/attendance/kiosks/approve", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Cambiar o dar de baja un checador
+    #
+    # Le cambia el nombre, o con revoked: true lo da de baja (o rechaza uno que espera): deja de funcionar al momento y hay que aprobarlo de nuevo.
+    #
+    # POST /v1/attendance/kiosks/{id}
+    # https://fiscalisto.com/docs/api/referencia/asistencia/update-attendance-kiosk
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :name Su nombre.
+    # @option params [String] :revoked true lo da de baja (o rechaza uno que espera): deja de funcionar al momento y hay que aprobarlo de nuevo.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_kiosk(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/attendance/kiosks/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar las marcas rechazadas
+    #
+    # Las marcas que el Reloj checador rechazó por sus reglas (forma de checar no permitida, fuera del radio, sin ubicación, sin foto, checador no aprobado), de la más nueva a la más vieja. Por omisión los últimos 30 días.
+    #
+    # GET /v1/attendance/refusals
+    # https://fiscalisto.com/docs/api/referencia/asistencia/list-attendance-refusals
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :from Desde cuándo, AAAA-MM-DD (hora de la Ciudad de México) o ISO 8601.
+    # @option params [String] :employee Solo las de este empleado (emp_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_refusals(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/attendance/refusals", params, opts, kw)
+    end
+
+    # Listar el historial de cambios
+    #
+    # Cada cambio al registro y a sus reglas, del más nuevo al más viejo: marcas agregadas, cambiadas, quitadas o restauradas, notas de día (vacaciones, incapacidades…), horas extra autorizadas o rechazadas, correcciones pedidas por el empleado, semanas confirmadas y cambios de reglas, lugares, turnos y checadores, con quién, cuándo y por qué. Solo se lee: nadie lo puede cambiar ni borrar.
+    #
+    # GET /v1/attendance/audit
+    # https://fiscalisto.com/docs/api/referencia/asistencia/list-attendance-audit
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :employee Solo los de este empleado (emp_…).
+    # @option params [String] :kind Solo un tipo: marks (marcas), days (notas de día), overtime (horas extra), requests (correcciones pedidas), w…
+    # @option params [String] :from Hechos desde este día, AAAA-MM-DD (hora de la Ciudad de México).
+    # @option params [String] :to Hechos hasta este día, AAAA-MM-DD.
+    # @option params [String] :day_from Que tocan días desde este, AAAA-MM-DD (el día de la marca o la nota).
+    # @option params [String] :day_to Que tocan días hasta este, AAAA-MM-DD.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_audit(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/attendance/audit", params, opts, kw)
+    end
+
+    # Listar las correcciones pedidas
+    #
+    # Las correcciones que los empleados pidieron desde su enlace (una marca que olvidaron o que hicieron mal, con su motivo), de la más nueva a la más vieja. Por omisión solo las que esperan respuesta.
+    #
+    # GET /v1/attendance/requests
+    # https://fiscalisto.com/docs/api/referencia/asistencia/list-attendance-requests
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :status pending (por omisión), approved, rejected o all.
+    # @option params [String] :employee Solo las de este empleado (emp_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_requests(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/attendance/requests", params, opts, kw)
+    end
+
+    # Aprobar o rechazar una corrección
+    #
+    # Aprobada, se hace la marca que pidió el empleado (o se cambia la que estaba mal, que queda tachada) con su motivo; rechazada, no se hace nada y el empleado ve comment en su enlace. Las dos quedan en el historial y le llega un aviso al empleado. Una corrección se resuelve una sola vez.
+    #
+    # POST /v1/attendance/requests/{id}
+    # https://fiscalisto.com/docs/api/referencia/asistencia/resolve-attendance-request
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :status (obligatorio) approved: se hace la marca pedida (o se cambia la que estaba mal), con el motivo del empleado; rejected: no s…
+    # @option params [String] :comment Por qué (obligatorio al rechazar; el empleado lo ve).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def resolve_request(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/attendance/requests/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
     end
 
     # Ver el calendario de turnos
@@ -12226,7 +12408,7 @@ module Fiscalisto
 
     # Abrir un turno de caja
     #
-    # Abre el turno de una caja con su fondo inicial, como «Abrir turno» en la caja. La llave cobra como la persona que la creó: necesita su permiso de Punto de venta y su RFC, y si esa persona es un cajero (Configurar caja › Cajeros y PIN), solo en sus cajas; una caja con PIN de cajero obligatorio solo la abre uno de sus cajeros. Queda marcado «vía API» en el corte.
+    # Abre el turno de una caja con su fondo inicial, como «Abrir turno» en la caja. La llave cobra como la persona que la creó: necesita su permiso de Punto de venta y su RFC, y si esa persona es un cajero (Configurar caja › Cajeros y PIN), solo en sus cajas; una caja con PIN de cajero obligatorio solo la abre uno de sus cajeros. Su corte muestra quién lo abrió, marcado «vía API».
     #
     # POST /v1/pos/sessions
     # https://fiscalisto.com/docs/api/referencia/punto-de-venta/open-pos-session
@@ -12315,7 +12497,7 @@ module Fiscalisto
 
     # Cerrar un turno (corte de caja)
     #
-    # Cierra el turno con el efectivo contado y guarda su Corte Z. Con corte ciego, quien no es supervisor no ve el efectivo esperado ni la diferencia. Avisa con el webhook pos.shift_closed.
+    # Cierra el turno con el efectivo contado y guarda su Corte Z. El corte y el Historial de cortes muestran quién lo cerró, marcado «vía API». Con corte ciego, quien no es supervisor no ve el efectivo esperado ni la diferencia. Avisa con el webhook pos.shift_closed.
     #
     # POST /v1/pos/sessions/{id}/close
     # https://fiscalisto.com/docs/api/referencia/punto-de-venta/close-pos-session
