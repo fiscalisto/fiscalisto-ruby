@@ -14815,7 +14815,7 @@ module Fiscalisto
     # @option params [String] :consumer_key WooCommerce: la Clave de cliente (ck_…) de una llave de la API REST con permisos de Lectura/Escritura.
     # @option params [String] :consumer_secret WooCommerce: la Clave secreta de cliente (cs_…) de esa llave.
     # @option params [String] :return_url Mercado Libre, Tiendanube y Amazon: a dónde volver después de autorizar (se agregan store_connection y status…
-    # @option params [Hash] :settings Cómo se vuelve ticket cada pedido.
+    # @option params [Hash] :settings (obligatorio) Cómo se vuelve ticket cada pedido.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
