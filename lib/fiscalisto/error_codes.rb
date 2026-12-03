@@ -46,6 +46,18 @@ module Fiscalisto
     # No existe esa versión de la API (en Fiscalisto-Version o api_version). El mensaje dice cuáles hay; vea Versiones.
     API_VERSION_INVALID = "api_version_invalid"
 
+    # Timbrar la factura aprobada pide confirmar un aviso (posible duplicado, cliente en la lista 69-B…). warnings trae cada uno con su key: si está de acuerdo, repita la solicitud con esas claves en acknowledged. No se aprobó ni timbró nada.
+    APPROVAL_NEEDS_CONFIRMATION = "approval_needs_confirmation"
+
+    # Esta llave no puede resolver el paso de aprobación que espera (una factura, una cancelación o una factura de proveedor): el paso nombra a personas que lo aprueban en la app, o ya aprobó otro paso y la empresa pide que cada paso lo apruebe alguien distinto. message dice cuál.
+    APPROVAL_NOT_ALLOWED = "approval_not_allowed"
+
+    # La solicitud de aprobación ya no espera: se aprobó, se rechazó, se retiró o el borrador cambió. GET /v1/approval_requests/{id} dice cómo quedó.
+    APPROVAL_NOT_PENDING = "approval_not_pending"
+
+    # La factura necesita la aprobación de un administrador (Equipo › Aprobaciones), así que no puede timbrarse sola: decídalo en la app o deje que se proponga (apply propose).
+    APPROVAL_REQUIRED = "approval_required"
+
     # El activo fijo ya se vendió o se dio de baja: deshaga esa baja con DELETE /v1/accounting/fixed_assets/{id}/disposal si fue un error.
     ASSET_ALREADY_DISPOSED = "asset_already_disposed"
 
@@ -73,6 +85,9 @@ module Fiscalisto
     # Una factura del lote no pasa la revisión; param dice cuál (invoices.3.items.0.unit_price). Ninguna del lote se timbró.
     BATCH_INVALID = "batch_invalid"
 
+    # El lote se está timbrando todavía, o no le quedan facturas fallidas ni borradores por timbrar. message dice cuál.
+    BATCH_NOT_RETRYABLE = "batch_not_retryable"
+
     # El cuerpo pasa de 10 MB. Divida el trabajo en varios lotes.
     BODY_TOO_LARGE = "body_too_large"
 
@@ -85,8 +100,14 @@ module Fiscalisto
     # Mezcló las dos formas de emitir un recibo de nómina: POST /v1/payroll_receipts calcula el recibo con los datos del empleado (emp_…); POST /v1/payroll_receipts/external timbra los importes que calculó su sistema. Use el endpoint que corresponde.
     CALCULATION_MODE_AMBIGUOUS = "calculation_mode_ambiguous"
 
+    # No se pudo responder la solicitud de cancelación: falta el CSD (o la e.firma, si otro PAC timbró el CFDI) del RFC receptor en Fiscalisto, el SAT no la tiene lista todavía o no aceptó la respuesta. message dice cuál y qué hacer. No se respondió nada.
+    CANCELLATION_ANSWER_FAILED = "cancellation_answer_failed"
+
     # El SAT no aceptó la solicitud de cancelación; message dice por qué.
     CANCELLATION_FAILED = "cancellation_failed"
+
+    # La solicitud de cancelación ya no espera respuesta: se respondió (aquí, en la app o en el portal del SAT), venció o el proveedor la retiró. GET /v1/cancellation_requests/{id} dice cómo quedó.
+    CANCELLATION_REQUEST_NOT_PENDING = "cancellation_request_not_pending"
 
     # El SAT todavía no registra el comprobante: tarda unos minutos después de timbrarlo (en pruebas, hasta 5). No se canceló ni costó nada: repita la misma solicitud después de Retry-After.
     CANCELLATION_TOO_EARLY = "cancellation_too_early"
@@ -99,6 +120,9 @@ module Fiscalisto
 
     # Suba primero el CSD del emisor; después firme el contrato con su e.firma.
     CERTIFICATE_REQUIRED = "certificate_required"
+
+    # La cobranza automática no se pudo guardar: los avisos, los correos de copia o respuesta o sus textos no son válidos. El mensaje dice cuál.
+    COLLECTION_INVALID = "collection_invalid"
 
     # No se pudo conectar con la API (connection_error).
     CONNECTION_FAILED = "connection_failed"
@@ -184,6 +208,36 @@ module Fiscalisto
     # Esa Idempotency-Key ya se usó en las últimas 24 horas con otra solicitud (otra ruta u otro cuerpo). Use una nueva para cada operación distinta.
     IDEMPOTENCY_KEY_REUSED = "idempotency_key_reused"
 
+    # El IDSE del IMSS rechazó la e.firma configurada (certificado vencido, revocado o sin permisos en el portal del IMSS).
+    IDSE_AUTH_FAILED = "idse_auth_failed"
+
+    # Ya hay un envío, prueba o revisión usando esta conexión o la misma e.firma ante el IDSE (409). Espere un minuto y reintente.
+    IDSE_BUSY = "idse_busy"
+
+    # No se puede cambiar o desconectar el IDSE mientras hay una operación en curso o envíos esperando confirmación del IMSS (409).
+    IDSE_CONFLICT = "idse_conflict"
+
+    # No se pudo guardar o usar la conexión con el IDSE (falta la e.firma del emisor, el representante legal no es persona física o el certificado está vencido). El mensaje dice por qué.
+    IDSE_CONNECTION_ERROR = "idse_connection_error"
+
+    # El emisor no tiene una conexión configurada con el IDSE. Conéctelo primero con POST /v1/issuers/{id}/idse.
+    IDSE_NOT_CONNECTED = "idse_not_connected"
+
+    # La conexión con el IDSE tiene send_enabled: false (solo lectura). Actívelo con POST /v1/issuers/{id}/idse para enviar movimientos.
+    IDSE_SEND_DISABLED = "idse_send_disabled"
+
+    # La conexión con el IDSE se probó o revisó hace poco. Espere los segundos que indica Retry-After antes de repetir.
+    IDSE_TOO_SOON = "idse_too_soon"
+
+    # El portal IDSE del IMSS no contestó o cortó la sesión (502). Los timbres de movimientos que no llegaron a enviarse se devuelven al saldo.
+    IDSE_UNAVAILABLE = "idse_unavailable"
+
+    # Ese ajuste por INPC ya se decidió (aceptado o con el precio mantenido) o ya no está por decidir. Vea los abiertos en GET /v1/inpc_adjustments.
+    INPC_ADJUSTMENT_DECIDED = "inpc_adjustment_decided"
+
+    # La actualización por INPC no se pudo guardar o aplicar: el mes, el INPC base, el tope y el mínimo, o el factor no son válidos, o falta el INPC (mande factor). El mensaje dice cuál.
+    INPC_INVALID = "inpc_invalid"
+
     # La cuenta no tiene timbres de producción: para timbrar, revisar RFC en las listas, consultar constancias, pedir descargas o traer declaraciones, opinión o buzón del SAT. Compre un paquete en Desarrolladores › Timbres y pagos. En pruebas nunca pasa. Para enterarse antes, escuche balance.low o active la recarga automática.
     INSUFFICIENT_BALANCE = "insufficient_balance"
 
@@ -214,11 +268,20 @@ module Fiscalisto
     # La factura ya está timbrada: no se edita con su cuerpo completo, no se borra (se cancela o se sustituye) y no hay nada que timbrar.
     INVOICE_NOT_DRAFT = "invoice_not_draft"
 
+    # Solo se duplica una factura de ingreso timbrada con sus conceptos: los complementos de pago, las notas de crédito y los recibos de nómina no.
+    INVOICE_NOT_DUPLICABLE = "invoice_not_duplicable"
+
     # Solo una factura de ingreso PUE vigente se marca pagada o por cobrar; una PPD se paga con su complemento de pago (type P).
     INVOICE_NOT_MARKABLE = "invoice_not_markable"
 
+    # La factura no está en cola: solo se reintenta o descarta una que espera al PAC (GET /v1/stamp_queue). Una que ya se timbró o se descartó no vuelve a la cola.
+    INVOICE_NOT_QUEUED = "invoice_not_queued"
+
     # La acción es para facturas timbradas (enviar, cancelar, sustituir).
     INVOICE_NOT_STAMPED = "invoice_not_stamped"
+
+    # La factura no está timbrada y vigente (es un borrador, se canceló o el PAC la rechazó): no se comparte ni se sustituye.
+    INVOICE_NOT_VALID = "invoice_not_valid"
 
     # El PAC o el SAT no la aceptaron. sat_code trae su código (CFDI40xxx), message qué corregir y doc_url su explicación en [Rechazos del SAT](/docs/api/rechazos-del-sat). La factura queda como rejected; no se usó ningún timbre.
     INVOICE_REJECTED = "invoice_rejected"
@@ -280,6 +343,24 @@ module Fiscalisto
     # En el plan Gratis, la API ya hizo sus solicitudes de producción de los últimos 30 días: 10,000 más 500 por cada timbre que usó. Con un plan de paga son 100,000 más 500 por timbre, y al pasarlas la API solo va más despacio (10 solicitudes cada 10 segundos, rate_limit). Use webhooks en vez de consultar seguido; para más, escriba a soporte@fiscalisto.com.
     MONTHLY_ALLOWANCE = "monthly_allowance"
 
+    # El movimiento del IMSS ya fue presentado y no puede enviarse de nuevo.
+    MOVEMENT_ALREADY_REPORTED = "movement_already_reported"
+
+    # El movimiento ya pertenece a un envío al IDSE en curso; espere su lote o libere el envío si no llegó al IMSS.
+    MOVEMENT_ALREADY_SUBMITTED = "movement_already_submitted"
+
+    # El movimiento tiene datos faltantes o inválidos que el IMSS rechazaría (NSS, CURP, salario o fecha). Corríjalo antes de enviarlo.
+    MOVEMENT_INVALID = "movement_invalid"
+
+    # La serie o el folio no se pueden: la serie no cumple el patrón del SAT, el folio no es mayor que el último emitido en la serie, o la serie ya es la predeterminada de otro tipo. message dice cuál.
+    NUMBERING_INVALID = "numbering_invalid"
+
+    # Las reglas o el cobro en línea no se pudieron guardar (un monto mínimo mayor que el máximo, una factura cancelada…). El mensaje dice qué.
+    ONLINE_PAYMENT_INVALID = "online_payment_invalid"
+
+    # El organigrama no lo permite: el mensaje dice por qué (un jefe que le reporta a esa persona, un área dentro de sí misma, un nombre repetido).
+    ORG_CHART_INVALID = "org_chart_invalid"
+
     # Un campo tiene un valor que no se acepta (formato, catálogo del SAT, rango). param dice cuál y message cómo corregirlo.
     PARAMETER_INVALID = "parameter_invalid"
 
@@ -325,6 +406,9 @@ module Fiscalisto
     # No se pudo dibujar el PDF de ese CFDI (su XML trae algo que el generador no lee). Descargue el XML: es el documento válido ante el SAT.
     PDF_UNAVAILABLE = "pdf_unavailable"
 
+    # Ese pendiente no se esconde: se resuelve (timbrarlo, decidirlo o contestarle al cliente).
+    PENDING_ITEM_NOT_DISMISSIBLE = "pending_item_not_dismissible"
+
     # Ese mes de la contabilidad está cerrado: no se registra, corrige ni borra nada con fecha en él. Reábralo con POST /v1/accounting/closed_period si hay que corregirlo.
     PERIOD_CLOSED = "period_closed"
 
@@ -363,6 +447,9 @@ module Fiscalisto
 
     # Ese emisor no presenta la declaración anual de persona moral del régimen general: es persona física, RESICO, no lucrativa o tiene otro régimen de ISR en Impuestos.
     REGIME_NOT_APPLICABLE = "regime_not_applicable"
+
+    # Ese recordatorio ya no está pendiente para mandarse por WhatsApp: ya se mandó, le pagaron o cambió la ficha del cliente. Vuelva a leer GET /v1/collection_reminders.
+    REMINDER_NOT_PENDING = "reminder_not_pending"
 
     # Otra solicitud con la misma Idempotency-Key sigue en proceso, otra solicitud está cambiando el mismo objeto (dos actualizaciones del mismo cliente a la vez esperan su turno hasta 15 segundos), u otro comprobante que se timbra a la vez no terminó en unos segundos (otro recibo de nómina del mismo empleado, otro pago de la misma factura) (409, con Retry-After). Repítala en un momento con la misma llave: contestará lo mismo.
     REQUEST_IN_PROGRESS = "request_in_progress"
@@ -508,6 +595,10 @@ module Fiscalisto
       API_KEY_REVOKED,
       API_KEYS_PERMISSION_REQUIRED,
       API_VERSION_INVALID,
+      APPROVAL_NEEDS_CONFIRMATION,
+      APPROVAL_NOT_ALLOWED,
+      APPROVAL_NOT_PENDING,
+      APPROVAL_REQUIRED,
       ASSET_ALREADY_DISPOSED,
       ASSET_FROM_CFDI,
       ASSET_NOT_DISPOSED,
@@ -517,15 +608,19 @@ module Fiscalisto
       BANK_MOVEMENT_POSTED,
       BANK_TRANSACTION_INVALID,
       BATCH_INVALID,
+      BATCH_NOT_RETRYABLE,
       BODY_TOO_LARGE,
       BRANCH_HAS_INVOICES,
       BROWSER_NOT_SUPPORTED,
       CALCULATION_MODE_AMBIGUOUS,
+      CANCELLATION_ANSWER_FAILED,
       CANCELLATION_FAILED,
+      CANCELLATION_REQUEST_NOT_PENDING,
       CANCELLATION_TOO_EARLY,
       CATALOG_UNAVAILABLE,
       CERTIFICATE_INVALID,
       CERTIFICATE_REQUIRED,
+      COLLECTION_INVALID,
       CONNECTION_FAILED,
       COST_CENTER_EXISTS,
       COST_CENTER_LIMIT,
@@ -554,6 +649,16 @@ module Fiscalisto
       IDEMPOTENCY_KEY_INVALID,
       IDEMPOTENCY_KEY_MISSING,
       IDEMPOTENCY_KEY_REUSED,
+      IDSE_AUTH_FAILED,
+      IDSE_BUSY,
+      IDSE_CONFLICT,
+      IDSE_CONNECTION_ERROR,
+      IDSE_NOT_CONNECTED,
+      IDSE_SEND_DISABLED,
+      IDSE_TOO_SOON,
+      IDSE_UNAVAILABLE,
+      INPC_ADJUSTMENT_DECIDED,
+      INPC_INVALID,
       INSUFFICIENT_BALANCE,
       INTERNAL_ERROR,
       INVALID_API_KEY,
@@ -564,8 +669,11 @@ module Fiscalisto
       INVOICE_IS_DRAFT,
       INVOICE_NOT_CANCELED,
       INVOICE_NOT_DRAFT,
+      INVOICE_NOT_DUPLICABLE,
       INVOICE_NOT_MARKABLE,
+      INVOICE_NOT_QUEUED,
       INVOICE_NOT_STAMPED,
+      INVOICE_NOT_VALID,
       INVOICE_REJECTED,
       IP_NOT_ALLOWED,
       ISSUER_ARCHIVED,
@@ -586,6 +694,12 @@ module Fiscalisto
       METHOD_NOT_ALLOWED,
       MISSING_API_KEY,
       MONTHLY_ALLOWANCE,
+      MOVEMENT_ALREADY_REPORTED,
+      MOVEMENT_ALREADY_SUBMITTED,
+      MOVEMENT_INVALID,
+      NUMBERING_INVALID,
+      ONLINE_PAYMENT_INVALID,
+      ORG_CHART_INVALID,
       PARAMETER_INVALID,
       PARAMETER_MISSING,
       PARAMETER_UNKNOWN,
@@ -601,6 +715,7 @@ module Fiscalisto
       PAYROLL_RECEIPT_EXISTS,
       PAYROLL_REPLACEMENT_INVALID,
       PDF_UNAVAILABLE,
+      PENDING_ITEM_NOT_DISMISSIBLE,
       PERIOD_CLOSED,
       PURCHASE_RECEIPT_INVALID,
       QUOTE_CUSTOMER_MISSING,
@@ -614,6 +729,7 @@ module Fiscalisto
       RECURRING_NOT_DUE,
       RECURRING_PAUSED,
       REGIME_NOT_APPLICABLE,
+      REMINDER_NOT_PENDING,
       REQUEST_IN_PROGRESS,
       RESOURCE_MISSING,
       RETENTION_INVALID,
