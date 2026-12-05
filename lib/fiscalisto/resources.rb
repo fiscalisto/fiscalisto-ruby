@@ -833,6 +833,7 @@ module Fiscalisto
     # @option params [String] :status valid, pending, canceled, rejected o processing; draft lista solo los borradores (sin él no salen).
     # @option params [String] :type I, E, P, T o N.
     # @option params [String] :customer RFC del cliente o su id (cus_…).
+    # @option params [String] :payment_method Método de pago (MetodoPago): PUE (en una sola exhibición) o PPD (en parcialidades o diferido).
     # @option params [String] :payment_status Facturas de ingreso por lo que deben: unpaid, partial, open (unpaid o partial) o paid.
     # @option params [String] :date[gte] Con fecha del CFDI desde, incluido.
     # @option params [String] :date[gt] Con fecha del CFDI después de, sin incluirlo.
@@ -12257,6 +12258,8 @@ module Fiscalisto
     # @option params [String] :issuer El emisor (iss_…) que vendió.
     # @option params [String] :folio (obligatorio) El folio de la venta en su sistema, único por emisor: letras, números, - _ / y punto.
     # @option params [Numeric] :total Lo que se cobró, impuestos incluidos y sin propina.
+    # @option params [String] :currency Moneda de la venta (c_Moneda, ISO 4217, p.
+    # @option params [Numeric] :exchange_rate Tipo de cambio en pesos (hasta 6 decimales) cuando `currency` no es MXN.
     # @option params [Numeric] :tip Propina: no va en la factura.
     # @option params [String] :payment_form (obligatorio) c_FormaPago de la venta: 01 efectivo, 04 tarjeta de crédito…
     # @option params [String] :sold_at Cuándo se vendió: ISO 8601 (2026-10-02T13:45:00-06:00) o la hora de la Ciudad de México sin zona.
@@ -12350,11 +12353,11 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :tax_id (obligatorio) RFC del cliente (XEXX010101000 para uno del extranjero).
     # @option params [String] :legal_name (obligatorio) Su nombre o razón social, como en su constancia de situación fiscal.
-    # @option params [String] :tax_system (obligatorio) Su régimen fiscal (c_RegimenFiscal, ej.
-    # @option params [String] :zip (obligatorio) Su código postal fiscal.
+    # @option params [String] :tax_system Su régimen fiscal (c_RegimenFiscal, ej.
+    # @option params [String] :zip Su código postal fiscal.
     # @option params [String] :email Uno o más correos, separados por coma (hasta 5), a los que se manda la factura.
-    # @option params [Hash] :foreign Con XEXX010101000: de dónde es y su tax ID.
-    # @option params [String] :cfdi_use (obligatorio) Uso del CFDI (c_UsoCFDI, ej.
+    # @option params [Hash] :foreign Con XEXX010101000: de dónde es y, opcionalmente, su tax ID.
+    # @option params [String] :cfdi_use Uso del CFDI (c_UsoCFDI, ej.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
