@@ -1261,7 +1261,7 @@ module Fiscalisto
 
     # Duplicar una factura en un borrador
     #
-    # Como «Duplicar» en la app: un borrador nuevo (status draft) con el mismo cliente, conceptos y condiciones de pago que una factura de ingreso timbrada; nunca se timbra solo. Cámbielo con POST /v1/invoices/{id} y timbrelo con POST /v1/invoices/{id}/stamp. Con substitute: true es «Corregir (sustituir)»: al timbrarlo se cancela la original.
+    # Como «Duplicar» en la app: un borrador nuevo (status draft) con el mismo cliente, conceptos y condiciones de pago que una factura de ingreso timbrada; nunca se timbra solo. Cámbielo con POST /v1/invoices/{id} y timbrelo con POST /v1/invoices/{id}/stamp. Con substitute: true es «Corregir (sustituir)»: al timbrarlo se cancela la original. Una factura timbrada fuera de Fiscalisto se copia de su XML: su cliente sale de Clientes y, si no está ahí, el borrador queda sin cliente (customer null) hasta que se lo pone. Agrega el cliente a Clientes solo si quien creó la llave puede editar Clientes.
     #
     # POST /v1/invoices/{id}/duplicate
     # https://fiscalisto.com/docs/api/referencia/facturas/duplicate-invoice
@@ -9757,7 +9757,7 @@ module Fiscalisto
 
     # Aprobar lo que subió un proveedor
     #
-    # Aprueba lo que subió para ese requisito (srq_…). Pide que quien creó la llave pueda revisar proveedores (proveedores:revisar). Contesta sus requisitos.
+    # Aprueba lo que subió para ese requisito (srq_…). Con revision (el de lo que revisó) solo se aprueba ese archivo: si el proveedor subió otro después, contesta 409 supplier_requirement_changed. Pide que quien creó la llave pueda revisar proveedores (proveedores:revisar). Contesta sus requisitos.
     #
     # POST /v1/portal_suppliers/{id}/requirements/{requirement}/approve
     # https://fiscalisto.com/docs/api/referencia/portal-de-proveedores/approve-portal-supplier-requirement
@@ -9766,6 +9766,7 @@ module Fiscalisto
     # @param requirement [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :note El motivo: obligatorio al rechazar (el proveedor lo ve y le llega por correo).
+    # @option params [String] :revision El revision de lo que revisó (de GET /v1/portal_suppliers/{id}/requirements): si el proveedor subió otro arch…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -9775,7 +9776,7 @@ module Fiscalisto
 
     # Rechazar lo que subió un proveedor
     #
-    # Lo rechaza con su motivo (note): al proveedor le llega por correo para subirlo de nuevo. En pruebas el correo solo va a la gente de su Cuenta API. Contesta sus requisitos.
+    # Lo rechaza con su motivo (note): al proveedor le llega por correo para subirlo de nuevo. Con revision solo se rechaza el archivo que revisó (si cambió, 409 supplier_requirement_changed). En pruebas el correo solo va a la gente de su Cuenta API. Contesta sus requisitos.
     #
     # POST /v1/portal_suppliers/{id}/requirements/{requirement}/reject
     # https://fiscalisto.com/docs/api/referencia/portal-de-proveedores/reject-portal-supplier-requirement
@@ -9784,6 +9785,7 @@ module Fiscalisto
     # @param requirement [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :note El motivo: obligatorio al rechazar (el proveedor lo ve y le llega por correo).
+    # @option params [String] :revision El revision de lo que revisó (de GET /v1/portal_suppliers/{id}/requirements): si el proveedor subió otro arch…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -9854,7 +9856,7 @@ module Fiscalisto
 
     # Aprobar, rechazar o suspender un proveedor
     #
-    # Su alta, como en la app: approve la aprueba si ya tiene todos sus documentos (un alta incompleta solo la aprueba en la app quien configura el portal); reject y suspend piden el motivo, que el proveedor ve; reactivate lo vuelve a activar. Llega portal_supplier.approved al aprobarlo.
+    # Su alta, como en la app: approve la aprueba si ya tiene todos sus documentos (un alta incompleta solo la aprueba en la app quien configura el portal) y aprueba los que esperan revisión; con revision (su documents.revision, de lo que revisó) solo si el proveedor no subió otro archivo después: si lo hizo, contesta 409 supplier_requirement_changed. reject y suspend piden el motivo, que el proveedor ve; reactivate lo vuelve a activar. Llega portal_supplier.approved al aprobarlo.
     #
     # POST /v1/portal_suppliers/{id}/decision
     # https://fiscalisto.com/docs/api/referencia/portal-de-proveedores/decide-portal-supplier
@@ -9863,6 +9865,7 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :decision (obligatorio) approve: aprueba su alta (con todos sus documentos); reject: la rechaza; suspend: lo suspende (no puede manda…
     # @option params [String] :note El motivo: obligatorio al rechazar o suspender (el proveedor lo ve).
+    # @option params [String] :revision Con approve: el documents.revision del proveedor que revisó.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14141,6 +14144,7 @@ module Fiscalisto
     # @option params [Boolean] :exception_78e true si está en una de las excepciones del artículo 78-E: no le aplican los límites de los artículos 78-A a 7…
     # @option params [Integer] :from_month El primer mes del ejercicio: 1, o el mes en que empezó si fue en el año.
     # @option params [Hash] :tax_accounts La CUFIN y la CUCA (artículos 77 y 78): saldos iniciales y movimientos del año.
+    # @option params [Hash] :tax_incentives Los estímulos fiscales del año, capturados por usted (Fiscalisto no decide si cumple los requisitos).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14163,6 +14167,150 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def carry_forward(year, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/accounting/annual_returns/#{Core.path(year)}/carry_forward", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Contabilidad: fiscalisto.resico_annual_returns.
+  class ResicoAnnualReturnsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Calcular la declaración anual de una persona moral del RESICO
+    #
+    # El borrador de la declaración anual de una persona moral del RESICO (artículos 206 a 215 de la Ley del ISR), con flujo de efectivo y de las mismas cifras que sus pagos provisionales en Impuestos › ISR: ingresos cobrados menos deducciones autorizadas pagadas menos la PTU pagada da la utilidad fiscal; las pérdidas de años anteriores se restan y el resultado paga 30%, menos los pagos provisionales del año y el ISR retenido (balance: positivo a cargo, negativo a favor). Una pérdida solo sale cuando las deducciones pasan los ingresos (artículo 212). Trae la renta gravable para la PTU. Necesita el ISR del año configurado como RESICO de personas morales en Impuestos (si no, issuer_not_ready); otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
+    #
+    # GET /v1/accounting/resico_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/get-resico-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(year, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/resico_annual_returns/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+  end
+
+  # Contabilidad: fiscalisto.nonprofit_annual_returns.
+  class NonprofitAnnualReturnsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Calcular la declaración anual de una persona moral con fines no lucrativos
+    #
+    # El papel de trabajo de la declaración anual de una persona moral con fines no lucrativos (régimen 603, LISR Título III, artículos 79 a 89): la declaración anual informativa de ingresos obtenidos y erogaciones efectuadas (plazo 15 de febrero, artículo 86, fracción III y tercer párrafo) y el remanente distribuible ordinario (artículo 80); el remanente distribuible ficto (omisiones de ingresos, compras no realizadas, erogaciones no deducibles del Título IV y préstamos a socios) gravado con ISR definitivo al 35% (tasa máxima del artículo 152, artículo 79, penúltimo y último párrafos); las actividades distintas al objeto autorizado o con terceros (límite del 10% y alerta de revocación >50% en donatarias autorizadas, límite del 5% en las demás, ISR del Título II al 30%, artículo 80, sexto a octavo párrafos y RLISR artículo 137); y el resumen de retenciones a terceros (artículo 86, fracción V) y avisos de PTU y transparencia. Otro emisor contesta regime_not_applicable. Como Estados financieros › Declaración anual en la app.
+    #
+    # GET /v1/accounting/nonprofit_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/get-nonprofit-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(year, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/nonprofit_annual_returns/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+
+    # Capturar datos de la declaración anual de una persona moral no lucrativa
+    #
+    # Reemplaza lo capturado para la declaración anual del año de una persona moral con fines no lucrativos (régimen 603): si es donataria autorizada, si usa cifras de contabilidad en lugar de CFDI y nómina, otros ingresos y erogaciones sin CFDI, ingresos exentos del artículo 93, remanente distribuible entregado, conceptos de remanente distribuible ficto del artículo 79 (omisiones de ingresos, compras no realizadas, erogaciones no deducibles, préstamos a socios) e ingresos y deducciones por actividades distintas al objeto social del artículo 80. Contesta el papel de trabajo recalculado.
+    #
+    # POST /v1/accounting/nonprofit_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/save-nonprofit-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Boolean] :authorized_donee true si es donataria autorizada (artículo 82: límite del 10% en actividades distintas y declaración de transp…
+    # @option params [String] :art79_fraction Fracción del artículo 79 de la LISR (I a XXVI) o investment_fund para fondos de inversión.
+    # @option params [Boolean] :use_books true para tomar ingresos y erogaciones de la contabilidad (balanza) en lugar del flujo de efectivo de CFDI y…
+    # @option params [Boolean] :subject_to_deemed_surplus false si la organización no está comprendida en el artículo 79, penúltimo párrafo (por ejemplo sindicatos, cá…
+    # @option params [Numeric] :other_income Ingresos obtenidos en el ejercicio sin CFDI (cuotas, apoyos, intereses).
+    # @option params [Numeric] :other_expenses Erogaciones efectuadas en el ejercicio sin CFDI o no reflejadas en nómina.
+    # @option params [Numeric] :exempt_income_art93 Ingresos exentos del artículo 93 o con impuesto definitivo excluidos del remanente distribuible (artículo 80,…
+    # @option params [Numeric] :distributed_surplus Remanente distribuible entregado en efectivo o en bienes a los integrantes (artículo 80, tercer párrafo; proh…
+    # @option params [Numeric] :omitted_income Omisiones de ingresos para el remanente distribuible ficto (artículo 79, penúltimo párrafo).
+    # @option params [Numeric] :unmade_purchases Compras no realizadas e indebidamente registradas (artículo 79, penúltimo párrafo).
+    # @option params [Numeric] :non_deductible_expenses Erogaciones no deducibles conforme al Título IV (artículo 79, penúltimo párrafo).
+    # @option params [Numeric] :member_loans Préstamos a socios o integrantes, cónyuges, ascendientes o descendientes en línea recta (artículo 79, penúlti…
+    # @option params [Numeric] :unrelated_income Ingresos por actividades distintas al objeto autorizado (donatarias, límite 10%) o ventas/servicios a tercero…
+    # @option params [Numeric] :unrelated_deductions Deducciones estrictamente indispensables atribuibles a esas actividades conforme al Título II y artículo 137…
+    # @option params [Numeric] :title_ii_provisional_payments Pagos provisionales o retenciones acreditables contra el ISR del Título II del artículo 80.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def save(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/nonprofit_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Contabilidad: fiscalisto.individual_annual_returns.
+  class IndividualAnnualReturnsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Calcular la declaración anual de una persona física
+    #
+    # El borrador de la declaración anual de una persona física (artículos 150 a 152 de la Ley del ISR) con lo que Fiscalisto tiene del año: la nómina que recibió (capítulo I), sus ingresos y deducciones de actividad empresarial y profesional o de arrendamiento con sus pagos provisionales (de Impuestos › ISR), las constancias de retenciones de intereses, dividendos, plataformas e intereses hipotecarios, y las facturas de deducciones personales (usos D01 a D10, artículo 151, con su tope global). Cada capítulo trae sus renglones con el artículo y el campo del formulario del SAT, y sources dice de dónde sale cada cifra. Calcula la base, el ISR con la tarifa del artículo 152, la enajenación de bienes (artículo 120), el crédito fronterizo, los acreditamientos, el saldo a cargo o a favor (solo se devuelve el ISR pagado o retenido) y las parcialidades (regla 3.17.3 de la RMF). Dice si está obligado a presentarla (artículo 98, fracción III, y artículo 150) o relevado (regla 3.17.11). El RESICO de personas físicas tiene su propio cálculo del artículo 113-F en resico, relevado de la anual por la regla 3.13.7. computed es lo calculado y captured lo capturado con POST, que reemplaza campo por campo. sat_prefill compara con la precarga del SAT. Un emisor persona moral contesta regime_not_applicable. Es un borrador para revisar antes de presentar en el SAT. Como Impuestos › Anual en la app; no necesita el complemento de Contabilidad.
+    #
+    # GET /v1/accounting/individual_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/get-individual-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(year, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/individual_annual_returns/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+
+    # Capturar o corregir datos de la declaración anual de una persona física
+    #
+    # Reemplaza lo capturado para la declaración anual del año: cada campo que mande sustituye la cifra que calculó Fiscalisto (que sigue en computed), y lo que no mande usa la calculada. Mande todo lo capturado: lo que no mande se quita. Sirve para lo que los CFDI no dicen: colegiaturas por nivel escolar, lentes, ventas de bienes, la parte de cada capítulo cuando tiene arrendamiento y actividad empresarial, ingresos del año anterior para el tope de donativos o las parcialidades. Contesta la declaración recalculada.
+    #
+    # POST /v1/accounting/individual_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/save-individual-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Hash] :salaries Sueldos y salarios (capítulo I).
+    # @option params [Hash] :business_activity Actividad empresarial y profesional (capítulo II, sección I).
+    # @option params [Hash] :rental Arrendamiento (capítulo III).
+    # @option params [Hash] :platforms Plataformas tecnológicas (capítulo II, sección III).
+    # @option params [Hash] :interest Intereses (capítulo VI).
+    # @option params [Hash] :dividends Dividendos (capítulo VIII).
+    # @option params [Hash] :prior_asset_sale_losses Pérdidas por venta de inmuebles o acciones de los tres años anteriores por aplicar (art.
+    # @option params [Hash] :stock_exchange Acciones vendidas en bolsa o mercado reconocido (art.
+    # @option params [Hash] :resico Régimen simplificado de confianza (capítulo II, sección IV).
+    # @option params [Hash] :personal_deductions Deducciones personales (artículo 151).
+    # @option params [Hash] :asset_acquisition Adquisición de bienes (capítulo V, artículos 130 a 132): donaciones no exentas, tesoros, prescripción, difere…
+    # @option params [Hash] :other_income Demás ingresos (capítulo IX, artículos 141 a 146).
+    # @option params [Array] :asset_sales Ventas de bienes: inmuebles, acciones fuera de bolsa (capítulo IV).
+    # @option params [Array] :foreign_income Ingresos del extranjero por país: el ISR pagado allá se acredita hasta el impuesto mexicano sobre ese ingreso…
+    # @option params [Numeric] :prior_year_taxable_income Ingresos acumulables del año anterior, antes de deducciones personales, para el tope de donativos (7%; 4% a g…
+    # @option params [Numeric] :foreign_tax_paid Obsoleto: ISR pagado en el extranjero sin su ingreso; no se acredita.
+    # @option params [Numeric] :prior_foreign_tax_pending ISR extranjero de los diez años anteriores, dentro de su límite, aún sin acreditar, actualizado (art.
+    # @option params [Numeric] :loans_gifts_prizes Préstamos, donativos y premios recibidos en el año; si pasan de $600,000 se informan en la anual (artículo 90…
+    # @option params [Numeric] :other_exempt_income Otros ingresos exentos (cuentan en el tope de 15%).
+    # @option params [Numeric] :other_final_tax_income Ingresos con pago definitivo.
+    # @option params [Integer] :installments Pagar el ISR a cargo en parcialidades (regla 3.17.3 de la RMF), de 2 a 6.
+    # @option params [String] :issuer El emisor; por omisión, el de la llave.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def save(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/individual_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -16793,6 +16941,21 @@ module Fiscalisto
     # Contabilidad.
     def annual_returns
       @annual_returns ||= AnnualReturnsResource.new(self)
+    end
+
+    # Contabilidad.
+    def resico_annual_returns
+      @resico_annual_returns ||= ResicoAnnualReturnsResource.new(self)
+    end
+
+    # Contabilidad.
+    def nonprofit_annual_returns
+      @nonprofit_annual_returns ||= NonprofitAnnualReturnsResource.new(self)
+    end
+
+    # Contabilidad.
+    def individual_annual_returns
+      @individual_annual_returns ||= IndividualAnnualReturnsResource.new(self)
     end
 
     # Contabilidad.

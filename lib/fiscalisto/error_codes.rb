@@ -445,7 +445,7 @@ module Fiscalisto
     # La factura recurrente está en pausa: reanúdela con active: true para timbrarla.
     RECURRING_PAUSED = "recurring_paused"
 
-    # Ese emisor no presenta la declaración anual de persona moral del régimen general: es persona física, RESICO, no lucrativa o tiene otro régimen de ISR en Impuestos.
+    # Ese emisor no presenta la declaración anual que calcula esa ruta: la de persona moral del régimen general, la de persona moral del RESICO, la de persona moral con fines no lucrativos (603) o la de persona física. El mensaje dice cuál le toca.
     REGIME_NOT_APPLICABLE = "regime_not_applicable"
 
     # Ese recordatorio ya no está pendiente para mandarse por WhatsApp: ya se mandó, le pagaron o cambió la ficha del cliente. Vuelva a leer GET /v1/collection_reminders.
@@ -528,6 +528,9 @@ module Fiscalisto
 
     # La factura del proveedor no admite eso en su estado (por ejemplo, programar una que no está aprobada, una fecha de pago pasada o marcar pagada una ya pagada), o el SAT la reporta cancelada. El mensaje dice por qué.
     SUPPLIER_INVOICE_INVALID = "supplier_invoice_invalid"
+
+    # Mandó el revision de lo que revisó, pero el proveedor subió otro archivo (o cambió su respuesta) después. No se aprobó ni rechazó: lea otra vez GET /v1/portal_suppliers/{id}/requirements (o GET /v1/portal_suppliers/{id} para aprobar su alta), revise el nuevo y mande su revision.
+    SUPPLIER_REQUIREMENT_CHANGED = "supplier_requirement_changed"
 
     # Ya hay una etiqueta con ese nombre (sin importar mayúsculas ni acentos): el mensaje trae su id (tag_…).
     TAG_EXISTS = "tag_exists"
@@ -756,6 +759,7 @@ module Fiscalisto
       STORE_PLATFORM_UNAVAILABLE,
       SUBSTITUTION_UNSUPPORTED,
       SUPPLIER_INVOICE_INVALID,
+      SUPPLIER_REQUIREMENT_CHANGED,
       TAG_EXISTS,
       TAG_LIMIT,
       TEAM_CHANGE_REQUIRES_APP,
