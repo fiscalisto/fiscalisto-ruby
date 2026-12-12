@@ -2289,7 +2289,7 @@ module Fiscalisto
 
     # Timbrar una constancia de retenciones
     #
-    # Timbra una constancia de retenciones e información de pagos (Retenciones 2.0) con los folios RET1, RET2… del emisor. Una vez por Idempotency-Key; con send_email y email la manda al receptor al timbrarla.
+    # Timbra una constancia de retenciones e información de pagos (Retenciones 2.0) con los folios RET1, RET2… del emisor. Una vez por Idempotency-Key; con send_email y email la manda al receptor al timbrarla. En pruebas (fk_test_), cuenta una vez por intento contra el tope diario (repetir con la misma Idempotency-Key tras un fallo previo o mientras sigue pendiente no vuelve a contar; tras un rechazo del PAC o SAT inicia un intento nuevo). Si se satura el ritmo de timbrado del emisor, responde 429 stamp_rate_limit con Retry-After.
     #
     # POST /v1/retentions
     # https://fiscalisto.com/docs/api/referencia/retenciones/create-retention
@@ -2436,6 +2436,68 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def cancel(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/retentions/#{Core.path(id)}/cancel", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Retenciones: fiscalisto.retention_batches.
+  class RetentionBatchesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Timbrar muchas constancias (lote)
+    #
+    # Muchas constancias de un emisor en una solicitud: hasta 1,000 (o las de los límites de su cuenta, GET /v1/account limits.retention_batch_items), timbradas en segundo plano al ritmo de lotes de retenciones por emisor de su cuenta (GET /v1/account limits.retention_batch_stamps_per_issuer), sin el límite de una sola solicitud. Cada una es el cuerpo de POST /v1/retentions sin issuer ni replaces, con su reference opcional; con send_email y email se manda al receptor como con POST /v1/retentions. Todo lo que se puede revisar antes se revisa antes: si algo falla, no se timbra ninguna y el error dice cuál (param retentions.3.recipient.tax_id). Lo que solo se sabe al timbrar (el SAT que rechaza un RFC) queda en esa constancia, con su error. Responde 202; cada constancia manda retention.stamped o retention.failed, y el lote retention_batch.completed.
+    #
+    # POST /v1/retention_batches
+    # https://fiscalisto.com/docs/api/referencia/retenciones/create-retention-batch
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :name Nombre del lote, para usted (Premios de diciembre).
+    # @option params [Array] :retentions (obligatorio) Las constancias: cada una como el cuerpo de POST /v1/retentions, sin issuer ni replaces.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/retention_batches", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar lotes de constancias
+    #
+    # Los lotes de constancias del emisor, los más recientes primero, con cuántas se timbraron y cuántas no.
+    #
+    # GET /v1/retention_batches
+    # https://fiscalisto.com/docs/api/referencia/retenciones/list-retention-batches
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/retention_batches", params, opts, kw)
+    end
+
+    # Ver un lote de constancias
+    #
+    # Con cada constancia: timbrada (su ret_… y UUID) o por qué no (error.code y error.message).
+    #
+    # GET /v1/retention_batches/{id}
+    # https://fiscalisto.com/docs/api/referencia/retenciones/get-retention-batch
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/retention_batches/#{Core.path(id)}", nil, opts, kw)
     end
   end
 
@@ -3042,6 +3104,9 @@ module Fiscalisto
     # @option params [String] :periodicity (obligatorio) PeriodicidadPago (c_PeriodicidadPago).
     # @option params [Hash] :period (obligatorio) FechaInicialPago, FechaFinalPago y FechaPago.
     # @option params [Numeric] :days (obligatorio) NumDiasPagados: de 0.001 a 36160, hasta 3 decimales.
+    # @option params [Numeric] :days_worked Días trabajados del periodo.
+    # @option params [Numeric] :absences Faltas del periodo.
+    # @option params [Numeric] :disability_days Días de incapacidad del periodo, aunque los pague el IMSS.
     # @option params [Hash] :employer El patrón (Emisor del complemento): registro patronal y CURP si es persona física.
     # @option params [Hash] :employee (obligatorio) El empleado (Receptor y Nomina/Receptor) con los datos de su sistema de nómina; no usa ni cambia los empleado…
     # @option params [Array] :perceptions Percepciones (Percepcion): sueldo y demás, gravado y exento.
@@ -3075,6 +3140,9 @@ module Fiscalisto
     # @option params [String] :periodicity (obligatorio) PeriodicidadPago (c_PeriodicidadPago).
     # @option params [Hash] :period (obligatorio) FechaInicialPago, FechaFinalPago y FechaPago.
     # @option params [Numeric] :days (obligatorio) NumDiasPagados: de 0.001 a 36160, hasta 3 decimales.
+    # @option params [Numeric] :days_worked Días trabajados del periodo.
+    # @option params [Numeric] :absences Faltas del periodo.
+    # @option params [Numeric] :disability_days Días de incapacidad del periodo, aunque los pague el IMSS.
     # @option params [Hash] :employer El patrón (Emisor del complemento): registro patronal y CURP si es persona física.
     # @option params [Hash] :employee (obligatorio) El empleado (Receptor y Nomina/Receptor) con los datos de su sistema de nómina; no usa ni cambia los empleado…
     # @option params [Array] :perceptions Percepciones (Percepcion): sueldo y demás, gravado y exento.
@@ -14143,6 +14211,7 @@ module Fiscalisto
     # @option params [Array] :items Las partidas de la conciliación que los libros, los CFDI y la nómina no dicen.
     # @option params [Boolean] :exception_78e true si está en una de las excepciones del artículo 78-E: no le aplican los límites de los artículos 78-A a 7…
     # @option params [Integer] :from_month El primer mes del ejercicio: 1, o el mes en que empezó si fue en el año.
+    # @option params [Numeric] :member_advances Anticipos y rendimientos distribuidos a socios o miembros de sociedades civiles, asociaciones civiles o coope…
     # @option params [Hash] :tax_accounts La CUFIN y la CUCA (artículos 77 y 78): saldos iniciales y movimientos del año.
     # @option params [Hash] :tax_incentives Los estímulos fiscales del año, capturados por usted (Fiscalisto no decide si cumple los requisitos).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -14192,6 +14261,25 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def get(year, params = nil, opts = nil, **kw)
       @client.call("GET", "/v1/accounting/resico_annual_returns/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+
+    # Capturar acreditamientos de la declaración anual de una persona moral del RESICO
+    #
+    # Guarda los acreditamientos del artículo 212, fracción II de la Ley del ISR para una persona moral del RESICO (régimen 626): ISR acreditable pagado por dividendos fuera de CUFIN (artículo 10) e ISR acreditable pagado en el extranjero (artículo 5). Se acreditan hasta el ISR causado del ejercicio sin generar saldo a favor. Contesta el papel de trabajo recalculado.
+    #
+    # POST /v1/accounting/resico_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/save-resico-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Numeric] :dividend_tax_credit ISR acreditable pagado por dividendos distribuidos fuera de CUFIN (artículo 10, acreditable vía artículo 212,…
+    # @option params [Numeric] :foreign_tax_credit ISR acreditable pagado en el extranjero (artículo 5, acreditable vía artículo 212, fracción II).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def save(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/resico_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -16331,6 +16419,11 @@ module Fiscalisto
     # Retenciones.
     def retentions
       @retentions ||= RetentionsResource.new(self)
+    end
+
+    # Retenciones.
+    def retention_batches
+      @retention_batches ||= RetentionBatchesResource.new(self)
     end
 
     # Nómina.
