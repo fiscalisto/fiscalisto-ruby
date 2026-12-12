@@ -2487,17 +2487,19 @@ module Fiscalisto
 
     # Ver un lote de constancias
     #
-    # Con cada constancia: timbrada (su ret_… y UUID) o por qué no (error.code y error.message).
+    # Con cada constancia: timbrada (su ret_… y UUID) o por qué no (error.code y error.message). Con include_retentions=false devuelve solo los totales, sin el arreglo retentions.
     #
     # GET /v1/retention_batches/{id}
     # https://fiscalisto.com/docs/api/referencia/retenciones/get-retention-batch
     #
     # @param id [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Boolean] :include_retentions false omite el arreglo retentions y devuelve solo los totales al momento, útil para consultar el avance de lo…
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
-    def get(id, opts = nil, **kw)
-      @client.call("GET", "/v1/retention_batches/#{Core.path(id)}", nil, opts, kw)
+    def get(id, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/retention_batches/#{Core.path(id)}", params, opts, kw, send: :query)
     end
   end
 
@@ -16241,7 +16243,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
-    # @option params [String] :since (obligatorio) Desde cuándo (ISO 8601, de los últimos 30 días): por ejemplo, cuando empezó a fallar su servidor (failing_sin…
+    # @option params [String] :since (obligatorio) Desde cuándo (ISO 8601, de los últimos 30 días, o 7 días en cuentas de alto volumen): por ejemplo, cuando emp…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
