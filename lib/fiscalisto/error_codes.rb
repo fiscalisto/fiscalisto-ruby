@@ -322,6 +322,9 @@ module Fiscalisto
     # La cuenta tiene varios emisores y la solicitud no dice cuál: mande issuer (iss_…).
     ISSUER_REQUIRED = "issuer_required"
 
+    # Ningún certificado prueba ese RFC en la empresa (se registró sin su CSD ni su e.firma, o se le quitaron): no se manda nada con su nombre a un cliente hasta que suba su sello digital (CSD) o su e.firma.
+    ISSUER_UNVERIFIED = "issuer_unverified"
+
     # La llave es de un entorno de prueba y la solicitud es de toda la cuenta (como crear o borrar entornos): use una llave de pruebas de la cuenta.
     KEY_IN_SANDBOX = "key_in_sandbox"
 
@@ -705,6 +708,7 @@ module Fiscalisto
       ISSUER_NOT_READY,
       ISSUER_OWN_RFC,
       ISSUER_REQUIRED,
+      ISSUER_UNVERIFIED,
       KEY_IN_SANDBOX,
       KEY_READ_ONLY,
       KEY_RESOURCE_DENIED,

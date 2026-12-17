@@ -382,6 +382,7 @@ module Fiscalisto
     # @option params [String] :pdf_style Estilo del PDF: clasico (por omisión), moderno (encabezado y total con color, renglones alternados), compacto…
     # @option params [String] :pdf_color Color del PDF, como #2563EB.
     # @option params [Boolean] :pdf_payment_note Si el PDF de sus facturas de ingreso lleva «Cómo se paga» junto al total: una frase que explica al cliente si…
+    # @option params [Boolean] :pdf_show_address Si el PDF de las facturas emitidas desde la Matriz muestra el domicilio fiscal completo debajo del lugar de e…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -1064,7 +1065,7 @@ module Fiscalisto
 
     # Descargar el XML
     #
-    # El CFDI timbrado, tal como lo tiene el SAT.
+    # El CFDI timbrado, tal como lo tiene el SAT. Puede descargarlo directamente por id o UUID (con issuer si tiene varios emisores).
     #
     # GET /v1/invoices/{id}/xml
     # https://fiscalisto.com/docs/api/referencia/facturas/get-invoice-xml
@@ -1315,7 +1316,7 @@ module Fiscalisto
 
     # Ver lo que le deben
     #
-    # Lo que debe cada cliente, por moneda, de sus facturas abiertas (PPD con saldo y PUE por cobrar), ordenado por RFC. Las facturas de cada uno: GET /v1/invoices?customer=RFC&payment_status=open.
+    # Lo que debe cada cliente por moneda de sus facturas abiertas (PPD con saldo y PUE por cobrar). Se ordena por RFC, nombre para XAXX010101000 y XEXX010101000, y moneda.
     #
     # GET /v1/receivables
     # https://fiscalisto.com/docs/api/referencia/cuentas-por-cobrar/list-receivables
@@ -1324,7 +1325,7 @@ module Fiscalisto
     # @option params [Integer] :limit Cuántos por página, de 1 a 100.
     # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :issuer Solo los de este emisor (iss_…).
-    # @option params [String] :customer Solo este cliente: su RFC o su id (cus_…).
+    # @option params [String] :customer El RFC incluye todos los nombres que lo comparten.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -2228,6 +2229,8 @@ module Fiscalisto
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :method egreso (la factura completa y después una nota de crédito por el anticipo, opción A) o remanente (la factura…
+    # @option params [Numeric] :amount Cuánto del anticipo aplicar, con IVA y en la moneda del anticipo; el resto queda abierto para otra factura.
+    # @option params [Numeric] :conversion_rate Tipo de cambio opcional (pesos por unidad de moneda extranjera, hasta 6 decimales) para convertir la parte de…
     # @option params [Hash] :remainder Cómo se paga lo que falta del anticipo: ahora con su forma de pago, o después (PPD).
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :branch Sucursal (brn_…) desde donde se factura: su código postal va en LugarExpedicion, su dirección en el PDF y, si…
@@ -7140,6 +7143,7 @@ module Fiscalisto
     # @option params [Array] :schedule Su horario propio; null: la jornada de la empresa.
     # @option params [Hash] :rotation Su rol de turnos (reemplaza su semana), o null para quitarlo.
     # @option params [Boolean] :remote_allowed true: puede marcar fuera de su lugar (home office), con su ubicación.
+    # @option params [Boolean] :exempt true: exceptuado del registro electrónico obligatorio (STPS, DOF 16-12-2026, Disposición Quinta, fr.
     # @option params [Array] :methods Sus propias formas de checar (kiosk_qr, printed_qr, kiosk_pin); null: las de su lugar.
     # @option params [String] :photo_policy Su propia foto al checar (off, optional, required); null: la de su lugar.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -11300,6 +11304,10 @@ module Fiscalisto
     # @option params [String] :cost_center Solo las de este centro de costo (ccn_…), o none para las que no tienen.
     # @option params [String] :tag Solo las que llevan esta etiqueta (tag_…).
     # @option params [String] :cash_confirmation Solo las PUE recibidas en efectivo que la empresa pide confirmar: pending (nadie ha anotado de dónde salió el…
+    # @option params [String] :cash_confirmed_at[gte] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) desde, incluido.
+    # @option params [String] :cash_confirmed_at[gt] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) después de, sin incluirlo.
+    # @option params [String] :cash_confirmed_at[lte] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) hasta, incluido.
+    # @option params [String] :cash_confirmed_at[lt] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) antes de, sin incluirlo.
     # @option params [String] :date_gte Igual que date[gte]; se conserva por compatibilidad.
     # @option params [String] :date_lte Igual que date[lte]; se conserva por compatibilidad.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -15067,7 +15075,7 @@ module Fiscalisto
 
     # Listar tiendas
     #
-    # Las más recientes primero, también las desconectadas.
+    # Las más recientes primero, también las desconectadas. Para continuar, mande en starting_after el id de la última tienda de la página anterior.
     #
     # GET /v1/store_connections
     # https://fiscalisto.com/docs/api/referencia/tiendas-en-linea/list-store-connections
