@@ -3616,6 +3616,7 @@ module Fiscalisto
     # @option params [String] :guide La guía de 5 dígitos de su subdelegación del IMSS.
     # @option params [Hash] :guides Cuando el emisor tiene varios registros patronales: mapa { registro_patronal: guia_5_digitos }.
     # @option params [String] :employer_registration Opcional cuando se omite movements: envía solo los movimientos pendientes listos de ese registro patronal.
+    # @option params [Boolean] :allow_late true envía también movimientos con más de 7 días naturales.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -3660,7 +3661,7 @@ module Fiscalisto
 
     # Liberar un envío al IDSE sin confirmar
     #
-    # Marca como no llegado al IMSS un envío en estado unconfirmed (o atascado más de 3 días sin procesarse) y devuelve sus movimientos a pendientes para poder corregirlos o enviarlos otra vez.
+    # Marca como no llegado al IMSS un envío en estado unconfirmed (o atascado más de 3 días sin procesarse) y devuelve sus movimientos a pendientes para poder corregirlos o enviarlos otra vez. Un envío que ya está en failed responde 200 con released_movements 0: sus movimientos volvieron a pendientes al cerrarse.
     #
     # POST /v1/idse_submissions/{id}/release
     # https://fiscalisto.com/docs/api/referencia/nomina/release-idse-submission
