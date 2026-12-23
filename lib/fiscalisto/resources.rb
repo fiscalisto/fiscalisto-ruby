@@ -2177,7 +2177,7 @@ module Fiscalisto
 
     # Timbrar un anticipo
     #
-    # La factura del anticipo: un concepto «Anticipo del bien o servicio» (84111506, ACT). amount es lo que pagó el cliente con IVA.
+    # La factura del anticipo: un concepto «Anticipo del bien o servicio» (84111506, ACT). amount es lo que pagó el cliente con IVA. Con folio la timbra con el suyo, como en POST /v1/invoices.
     #
     # POST /v1/advances
     # https://fiscalisto.com/docs/api/referencia/anticipos/create-advance
@@ -2192,6 +2192,8 @@ module Fiscalisto
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [Integer] :folio Folio (Folio).
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [String] :email_cc Correos con copia, separados por comas.
@@ -2222,7 +2224,7 @@ module Fiscalisto
 
     # Aplicar un anticipo
     #
-    # Timbra la factura de lo vendido (el cuerpo de POST /v1/invoices) relacionada 07 al anticipo. Con method egreso, también la nota de aplicación. La misma Idempotency-Key continúa donde se quedó.
+    # Timbra la factura de lo vendido (el cuerpo de POST /v1/invoices) relacionada 07 al anticipo. Con method egreso, también la nota de aplicación. Mande en items lo vendido completo, sin restar el anticipo: con method remanente Fiscalisto lo descuenta de los conceptos con el mismo IVA y agrega «CFDI por remanente de un anticipo» a su descripción. Lo que falta se paga ahora (payment_form) o después (payment_method PPD). Para aplicar varios anticipos del mismo cliente en la misma factura, mande los demás en additional_advances. La misma Idempotency-Key continúa donde se quedó.
     #
     # POST /v1/advances/{id}/apply
     # https://fiscalisto.com/docs/api/referencia/anticipos/apply-advance
@@ -2232,6 +2234,7 @@ module Fiscalisto
     # @option params [String] :method egreso (la factura completa y después una nota de crédito por el anticipo, opción A) o remanente (la factura…
     # @option params [Numeric] :amount Cuánto del anticipo aplicar, con IVA y en la moneda del anticipo; el resto queda abierto para otra factura.
     # @option params [Numeric] :conversion_rate Tipo de cambio opcional (pesos por unidad de moneda extranjera, hasta 6 decimales) para convertir la parte de…
+    # @option params [Array] :additional_advances Otros anticipos del mismo cliente para esta misma factura, hasta 9, en la moneda de la factura y sin retencio…
     # @option params [Hash] :remainder Cómo se paga lo que falta del anticipo: ahora con su forma de pago, o después (PPD).
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :branch Sucursal (brn_…) desde donde se factura: su código postal va en LugarExpedicion, su dirección en el PDF y, si…
@@ -2282,6 +2285,71 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def apply(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/advances/#{Core.path(id)}/apply", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Revisar la aplicación de un anticipo sin timbrar
+    #
+    # El mismo cuerpo y las mismas revisiones que POST /v1/advances/{id}/apply, sin timbrar, sin tomar nada del anticipo y sin usar timbres: devuelve la factura como se timbraría ahora, con el descuento de cada concepto, el IVA y el total que calcula Fiscalisto, el XML sin sellar y, en advance_application, cuánto se aplica de cada anticipo, cuánto le queda y cuánto debe el cliente (amount_due). No pide Idempotency-Key y sirve con una llave de solo lectura.
+    #
+    # POST /v1/advances/{id}/apply/preview
+    # https://fiscalisto.com/docs/api/referencia/anticipos/preview-apply-advance
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :method egreso (la factura completa y después una nota de crédito por el anticipo, opción A) o remanente (la factura…
+    # @option params [Numeric] :amount Cuánto del anticipo aplicar, con IVA y en la moneda del anticipo; el resto queda abierto para otra factura.
+    # @option params [Numeric] :conversion_rate Tipo de cambio opcional (pesos por unidad de moneda extranjera, hasta 6 decimales) para convertir la parte de…
+    # @option params [Array] :additional_advances Otros anticipos del mismo cliente para esta misma factura, hasta 9, en la moneda de la factura y sin retencio…
+    # @option params [Hash] :remainder Cómo se paga lo que falta del anticipo: ahora con su forma de pago, o después (PPD).
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :branch Sucursal (brn_…) desde donde se factura: su código postal va en LugarExpedicion, su dirección en el PDF y, si…
+    # @option params [String] :cost_center Su centro de costo (ccn_…): la obra, proyecto, sucursal o área a la que pertenece, para ver ingresos y gastos…
+    # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
+    # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
+    # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
+    # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
+    # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
+    # @option params [Hash] :notarios Complemento Notarios Públicos 1.0 (enajenación o adquisición de bienes inmuebles).
+    # @option params [Hash] :aerolineas Complemento Aerolíneas 1.0 (TUA y otros cargos de transporte aéreo).
+    # @option params [Hash] :divisas Complemento Compra-Venta de Divisas 1.0 (centros cambiarios y casas de cambio).
+    # @option params [Hash] :detallista Complemento Detallista 1.3.1 (sector retail, esquema AMC 8.1).
+    # @option params [Hash] :obras_arte Complemento Obras de Arte y Antigüedades 1.0.
+    # @option params [Hash] :pago_en_especie Complemento Pago en Especie 1.0 (donación de obras de artistas plásticos).
+    # @option params [Hash] :servicio_parcial Complemento Servicios Parciales de Construcción 1.0 (inmuebles destinados a casa habitación).
+    # @option params [Hash] :ine Complemento INE (procesos electorales).
+    # @option params [Array] :leyendas Complemento de leyendas fiscales.
+    # @option params [Hash] :donation Complemento de donatarias: un recibo de donativo.
+    # @option params [Array] :local_taxes Impuestos locales (complemento implocal): traslados y retenciones estatales.
+    # @option params [String] :export Exportación (Exportacion), c_Exportacion: 01 no aplica (por omisión), 02 definitiva con clave A1 (lleva comer…
+    # @option params [Hash] :comercio_exterior Complemento de comercio exterior 2.0.
+    # @option params [Hash] :global Factura global a público en general (InformacionGlobal): periodicidad, meses y año.
+    # @option params [String] :use Uso del CFDI (UsoCFDI), clave de c_UsoCFDI.
+    # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
+    # @option params [String] :payment_method Método de pago (MetodoPago): PUE (una sola exhibición, por omisión) o PPD (en parcialidades o diferido, se co…
+    # @option params [Boolean] :paid_later Con PUE: true si aún no le pagan («Por cobrar» en la app) aunque se pagará este mes.
+    # @option params [String] :due_date Solo con PPD: el día en que vence esta factura (AAAA-MM-DD), no antes de su fecha, en lugar de su fecha más l…
+    # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
+    # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
+    # @option params [String] :payment_terms Condiciones de pago (CondicionesDePago), hasta 1,000 caracteres sin «|»: «Crédito a 30 días», «50 % anticipo».
+    # @option params [String] :pdf_language Idioma del PDF: es (por omisión) o en.
+    # @option params [Hash] :addenda Addenda del receptor (Walmart, Soriana…), con sus propios campos.
+    # @option params [Hash] :related CFDI relacionados (CfdiRelacionados): tipo de relación de c_TipoRelacion y los UUID.
+    # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
+    # @option params [Integer] :folio Folio (Folio) de esta factura en vez del siguiente de la serie: ese número toma su lugar en la numeración.
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
+    # @option params [String] :date Fecha de emisión (Fecha) si no es ahora, AAAA-MM-DDTHH:MM:SS hora de la Ciudad de México: hasta 72 horas ante…
+    # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
+    # @option params [String] :email_cc Correos con copia, separados por comas.
+    # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [Boolean] :draft Solo en POST /v1/invoices.
+    # @option params [Boolean] :async Solo en POST /v1/invoices.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def preview_apply(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/advances/#{Core.path(id)}/apply/preview", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -11279,6 +11347,30 @@ module Fiscalisto
     end
   end
 
+  # Descargas del SAT: fiscalisto.invoice_uploads.
+  class InvoiceUploadsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Subir el XML de facturas de otro proveedor
+    #
+    # Las facturas que el emisor timbró con otro proveedor, o que le hicieron, cuando tiene su XML y no quiere guardar la e.firma para descargarlas del SAT: como Subir XML en la app. Una vez dentro, un anticipo aparece en GET /v1/advances y se aplica con POST /v1/advances/{uuid}/apply. Cada archivo entra como emitido o recibido según el RFC del emisor; el de otro RFC no entra. Se puede repetir: un folio fiscal que ya estaba solo se cuenta. Entran sin verificar (sat_status null) y Fiscalisto consulta cada una en el SAT en segundo plano, normalmente en minutos: la cancelada queda marcada. En pruebas no se le pregunta al SAT y toda factura entra como active. Una llave restringida necesita sat_downloads con write; en un RFC de su empresa, quien creó la llave necesita el permiso sat:descargar. No usa timbres.
+    #
+    # POST /v1/invoice_uploads
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/create-invoice-upload
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…) que emitió o recibió las facturas.
+    # @option params [Array] :files (obligatorio) De 1 a 200 archivos, con hasta 4 millones de caracteres de XML entre todos.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/invoice_uploads", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
   # Descargas del SAT: fiscalisto.sat_invoices.
   class SatInvoicesResource
     def initialize(client)
@@ -15667,6 +15759,176 @@ module Fiscalisto
     end
   end
 
+  # CRM: fiscalisto.crm.
+  class CrmResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Ver las etapas del CRM
+    #
+    # Las de la empresa, en su orden; las últimas dos siempre son won (ganada) y lost (perdida). Se cambian en la app.
+    #
+    # GET /v1/crm/stages
+    # https://fiscalisto.com/docs/api/referencia/crm/list-crm-stages
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list_stages(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/crm/stages", params, opts, kw, send: :query)
+    end
+
+    # Crear una oportunidad
+    #
+    # Una venta posible de un prospecto (account_name), de un cliente de su catálogo (customer) o de una cuenta que ya está en el CRM (account). Sin stage empieza en la primera etapa. No le llega nada al cliente. Con una Idempotency-Key, repetir la misma solicitud nunca crea otra: contesta la que ya se creó.
+    #
+    # POST /v1/crm/opportunities
+    # https://fiscalisto.com/docs/api/referencia/crm/create-crm-opportunity
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :title (obligatorio) Qué le quiere vender.
+    # @option params [String] :account Una cuenta que ya está en el CRM (cra_…).
+    # @option params [String] :account_name El nombre del prospecto, si aún no es cliente.
+    # @option params [String] :customer Un cliente de su catálogo (cus_…).
+    # @option params [String] :branch La sucursal que la atiende: brn_… o "matriz" (por omisión).
+    # @option params [Hash] :contact La persona con quien se habla: se agrega a la cuenta.
+    # @option params [String] :stage La etapa: un id de GET /v1/crm/stages.
+    # @option params [Numeric] :amount Cuánto calcula que valdrá la venta, sin impuestos.
+    # @option params [String] :currency La moneda de amount.
+    # @option params [Integer] :probability Qué tan probable es ganarla, de 0 a 100.
+    # @option params [String] :expected_on Cuándo espera cerrarla (AAAA-MM-DD).
+    # @option params [String] :owner Quién la atiende: un miembro (mem_…) que pueda editar el CRM en ese RFC y sucursal.
+    # @option params [String] :source De dónde llegó: referral (recomendación), message (mensaje), web (sitio web), call (teléfono), email (correo)…
+    # @option params [Boolean] :priority Marcarla como prioritaria.
+    # @option params [Hash] :next_task El siguiente paso, si ya lo sabe: queda como tarea pendiente.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/crm/opportunities", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar oportunidades
+    #
+    # Las creadas más recientemente primero, cada una con su siguiente tarea. Las descartadas no salen, salvo con discarded=true. Para enterarse de lo que cambió, use updated[gte].
+    #
+    # GET /v1/crm/opportunities
+    # https://fiscalisto.com/docs/api/referencia/crm/list-crm-opportunities
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :status open (abiertas), won (ganadas) o lost (perdidas).
+    # @option params [String] :stage Solo las de esta etapa (un id de GET /v1/crm/stages).
+    # @option params [String] :owner Solo las que atiende este miembro (mem_…).
+    # @option params [String] :branch Solo las de esta sucursal: brn_… o "matriz".
+    # @option params [String] :query Palabras del título, de la cuenta o de un contacto (nombre, correo o teléfono).
+    # @option params [String] :updated[gte] Cambiadas desde, incluido.
+    # @option params [String] :updated[gt] Cambiadas después de, sin incluirlo.
+    # @option params [String] :updated[lte] Cambiadas hasta, incluido.
+    # @option params [String] :updated[lt] Cambiadas antes de, sin incluirlo.
+    # @option params [Boolean] :discarded true para ver solo las descartadas.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/crm/opportunities", params, opts, kw)
+    end
+
+    # Ver una oportunidad
+    #
+    # Con sus contactos, sus tareas pendientes, lo último de su historial y sus cotizaciones.
+    #
+    # GET /v1/crm/opportunities/{id}
+    # https://fiscalisto.com/docs/api/referencia/crm/get-crm-opportunity
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/crm/opportunities/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Cambiar una oportunidad
+    #
+    # Solo lo que mande cambia. Mande la revision que leyó: si alguien la cambió después, contesta 409 opportunity_changed y no cambia nada. Al cambiar de etapa sin probability, toma la que sugiere la nueva. Para darla por perdida mande stage: lost y lost_reason.
+    #
+    # POST /v1/crm/opportunities/{id}
+    # https://fiscalisto.com/docs/api/referencia/crm/update-crm-opportunity
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Integer] :revision (obligatorio) La revision de la oportunidad que leyó.
+    # @option params [String] :title Qué le quiere vender.
+    # @option params [String] :stage La etapa: un id de GET /v1/crm/stages.
+    # @option params [Numeric] :amount Cuánto calcula que valdrá la venta, sin impuestos.
+    # @option params [String] :currency La moneda de amount.
+    # @option params [Integer] :probability Qué tan probable es ganarla, de 0 a 100.
+    # @option params [String] :expected_on Cuándo espera cerrarla (AAAA-MM-DD).
+    # @option params [String] :owner Quién la atiende: un miembro (mem_…) que pueda editar el CRM en ese RFC y sucursal.
+    # @option params [String] :source De dónde llegó: referral (recomendación), message (mensaje), web (sitio web), call (teléfono), email (correo)…
+    # @option params [Boolean] :priority Marcarla como prioritaria.
+    # @option params [String] :lost_reason Por qué se perdió.
+    # @option params [String] :closed_on Qué día se ganó o se perdió (AAAA-MM-DD, no futuro), al pasarla a won o lost.
+    # @option params [Hash] :next_task El siguiente paso, si ya lo sabe: queda como tarea pendiente.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/crm/opportunities/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Registrar una actividad o programar una tarea
+    #
+    # Sin due_on registra algo que ya pasó (una llamada, una reunión, un mensaje, un correo o una nota); con due_on queda como tarea pendiente. Solo se guarda en el CRM: no llama ni le manda nada al cliente.
+    #
+    # POST /v1/crm/opportunities/{id}/activities
+    # https://fiscalisto.com/docs/api/referencia/crm/create-crm-activity
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :type (obligatorio) call (llamada), meeting (reunión), message (mensaje), email (correo), note (nota; no lleva due_on) o task (ot…
+    # @option params [String] :text (obligatorio) Qué pasó y qué se acordó (hasta 2,000 caracteres) o, con due_on, qué hay que hacer (hasta 500).
+    # @option params [String] :due_on Para qué día (AAAA-MM-DD): queda como tarea pendiente.
+    # @option params [String] :due_time A qué hora (HH:MM).
+    # @option params [Hash] :next_task El siguiente paso, si ya lo sabe: queda como tarea pendiente.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def add_activity(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/crm/opportunities/#{Core.path(id)}/activities", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Terminar una tarea
+    #
+    # Con lo que resultó y, si lo sabe, el siguiente paso en next_task. Si ya estaba terminada, 409 opportunity_changed.
+    #
+    # POST /v1/crm/opportunities/{id}/tasks/{task}/complete
+    # https://fiscalisto.com/docs/api/referencia/crm/complete-crm-task
+    #
+    # @param id [String]
+    # @param task [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :outcome (obligatorio) Qué resultó.
+    # @option params [Hash] :next_task El siguiente paso, si ya lo sabe: queda como tarea pendiente.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def complete_task(id, task, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/crm/opportunities/#{Core.path(id)}/tasks/#{Core.path(task)}/complete", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
   # Pedidos: fiscalisto.sales_orders.
   class SalesOrdersResource
     def initialize(client)
@@ -16904,6 +17166,11 @@ module Fiscalisto
     end
 
     # Descargas del SAT.
+    def invoice_uploads
+      @invoice_uploads ||= InvoiceUploadsResource.new(self)
+    end
+
+    # Descargas del SAT.
     def sat_invoices
       @sat_invoices ||= SatInvoicesResource.new(self)
     end
@@ -17146,6 +17413,11 @@ module Fiscalisto
     # Cotizaciones.
     def quotes
       @quotes ||= QuotesResource.new(self)
+    end
+
+    # CRM.
+    def crm
+      @crm ||= CrmResource.new(self)
     end
 
     # Pedidos.
