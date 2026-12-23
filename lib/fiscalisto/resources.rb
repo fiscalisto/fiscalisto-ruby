@@ -48,7 +48,7 @@ module Fiscalisto
 
     # Reiniciar los datos de prueba
     #
-    # Deja el modo de pruebas como nuevo: cada emisor de pruebas conserva su RFC y su CSD de pruebas pero pierde sus facturas, clientes, productos, lotes, ligas y descargas, y se borran los eventos y el registro de solicitudes de pruebas. Las llaves y los webhooks se quedan. Con seed (por omisión) deja 2 clientes y 3 productos de ejemplo. Solo con una llave fk_test_; producción nunca se toca.
+    # Deja el modo de pruebas como nuevo: cada emisor de pruebas conserva su RFC y su CSD de pruebas pero pierde sus facturas, clientes, productos, lotes, enlaces y descargas, y se borran los eventos y el registro de solicitudes de pruebas. Las llaves y los webhooks se quedan. Con seed (por omisión) deja 2 clientes y 3 productos de ejemplo. Solo con una llave fk_test_; producción nunca se toca.
     #
     # POST /v1/test_data/reset
     # https://fiscalisto.com/docs/api/referencia/cuenta/reset-test-data
@@ -457,9 +457,9 @@ module Fiscalisto
       @client.call("DELETE", "/v1/issuers/#{Core.path(id)}/efirma", nil, opts, kw)
     end
 
-    # Crear una liga de alta
+    # Crear un enlace de alta
     #
-    # Una página en fiscalisto.com donde el dueño del emisor sube su CSD y firma el contrato con el PAC con su e.firma, sin que esos archivos ni sus contraseñas pasen por su plataforma. Con keep_efirma: true la página también le pide autorización para guardar su e.firma cifrada, para consultar el SAT (descargas, declaraciones, opinión, constancia y buzón); con efirma_only: true pide solo la e.firma, sin el CSD. Mande a su cliente a url; al terminar vuelve a return_url y llega issuer.ready. Cada liga sirve para un emisor, hasta que vence.
+    # Una página en fiscalisto.com donde el dueño del emisor sube su CSD y firma el contrato con el PAC con su e.firma, sin que esos archivos ni sus contraseñas pasen por su plataforma. Con keep_efirma: true la página también le pide autorización para guardar su e.firma cifrada, para consultar el SAT (descargas, declaraciones, opinión, constancia y buzón); con efirma_only: true pide solo la e.firma, sin el CSD. Mande a su cliente a url; al terminar vuelve a return_url y llega issuer.ready. Cada enlace sirve para un emisor, hasta que vence.
     #
     # POST /v1/issuers/{id}/onboarding_links
     # https://fiscalisto.com/docs/api/referencia/emisores/create-issuer-onboarding-link
@@ -467,7 +467,7 @@ module Fiscalisto
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :return_url A dónde regresa el botón al terminar, por ejemplo la página de su plataforma donde su cliente sigue.
-    # @option params [Integer] :expires_in_hours Horas que la liga sirve, de 1 a 168 (7 días).
+    # @option params [Integer] :expires_in_hours Horas que el enlace sirve, de 1 a 168 (7 días).
     # @option params [Boolean] :keep_efirma true para que la página también guarde (cifrada) la e.firma de su cliente, con su autorización, y pueda pedir…
     # @option params [Boolean] :efirma_only true para pedir solo la e.firma, sin el CSD: para consultar el SAT por su cliente sin timbrar por él.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -1923,7 +1923,7 @@ module Fiscalisto
 
     # Guardar un ticket de compra
     #
-    # La foto o el PDF de un ticket que el emisor pagó sin factura, en base64, con los datos que usted tenga: la tienda, su RFC, la fecha, el total, la forma de pago, el folio, los datos que pide su portal y la liga de facturación. Si qr_text es la liga de una tienda que factura con Fiscalisto, el folio y el total se llenan solos. El mismo archivo dos veces devuelve el ticket que ya estaba. Si llega una factura de esa tienda por el mismo total con las descargas del SAT, el ticket queda invoiced solo.
+    # La foto o el PDF de un ticket que el emisor pagó sin factura, en base64, con los datos que usted tenga: la tienda, su RFC, la fecha, el total, la forma de pago, el folio, los datos que pide su portal y el enlace de facturación. Si qr_text es el enlace de una tienda que factura con Fiscalisto, el folio y el total se llenan solos. El mismo archivo dos veces devuelve el ticket que ya estaba. Si llega una factura de esa tienda por el mismo total con las descargas del SAT, el ticket queda invoiced solo.
     #
     # POST /v1/purchase_receipts
     # https://fiscalisto.com/docs/api/referencia/tickets-de-compra/create-purchase-receipt
@@ -1932,7 +1932,7 @@ module Fiscalisto
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :file (obligatorio) La foto (JPG, PNG o WebP) o el PDF, en base64; hasta 8 MB.
     # @option params [String] :file_type (obligatorio) image/jpeg, image/png, image/webp o application/pdf.
-    # @option params [String] :qr_text Lo que dice el código QR del ticket, si ya lo leyó (suele ser la liga del portal).
+    # @option params [String] :qr_text Lo que dice el código QR del ticket, si ya lo leyó (suele ser el enlace del portal).
     # @option params [String] :store_name El nombre de la tienda.
     # @option params [String] :store_tax_id El RFC de la tienda (el que factura).
     # @option params [String] :date El día de la compra (AAAA-MM-DD).
@@ -1940,7 +1940,7 @@ module Fiscalisto
     # @option params [String] :payment_method efectivo, tarjeta u otro.
     # @option params [String] :folio El folio o número de ticket.
     # @option params [Array] :fields Otros datos que pide el portal de la tienda (Web ID, sucursal, caja…), hasta 8.
-    # @option params [String] :portal_url La dirección del portal de facturación de la tienda (o la liga de autofactura de su QR).
+    # @option params [String] :portal_url La dirección del portal de facturación de la tienda (o el enlace de autofactura de su QR).
     # @option params [String] :store_email El correo de facturación de la tienda.
     # @option params [String] :use El uso del CFDI (G03, I01…).
     # @option params [String] :note Una nota para su equipo.
@@ -2007,7 +2007,7 @@ module Fiscalisto
     # @option params [String] :payment_method efectivo, tarjeta u otro.
     # @option params [String] :folio El folio o número de ticket.
     # @option params [Array] :fields Otros datos que pide el portal de la tienda (Web ID, sucursal, caja…), hasta 8.
-    # @option params [String] :portal_url La dirección del portal de facturación de la tienda (o la liga de autofactura de su QR).
+    # @option params [String] :portal_url La dirección del portal de facturación de la tienda (o el enlace de autofactura de su QR).
     # @option params [String] :store_email El correo de facturación de la tienda.
     # @option params [String] :use El uso del CFDI (G03, I01…).
     # @option params [String] :note Una nota para su equipo.
@@ -7797,7 +7797,7 @@ module Fiscalisto
 
     # Pedirle sus datos fiscales a un cliente
     #
-    # Una liga (url) que usted le manda a su cliente: la abre en fiscalisto.com y da su RFC, nombre, régimen, código postal y uso, escritos o leídos de su constancia, revisados antes de aceptarlos. Al mandarlos llega customer_data_request.completed. Un cliente nuevo queda en el catálogo del emisor; si ya existía con otros datos, los nuevos vienen en submission para que usted los aplique.
+    # Un enlace (url) que usted le manda a su cliente: lo abre en fiscalisto.com y da su RFC, nombre, régimen, código postal y uso, escritos o leídos de su constancia, revisados antes de aceptarlos. Al mandarlos llega customer_data_request.completed. Un cliente nuevo queda en el catálogo del emisor; si ya existía con otros datos, los nuevos vienen en submission para que usted los aplique.
     #
     # POST /v1/customer_data_requests
     # https://fiscalisto.com/docs/api/referencia/clientes/create-customer-data-request
@@ -7806,7 +7806,7 @@ module Fiscalisto
     # @option params [String] :issuer El emisor (iss_…) que va a facturarle.
     # @option params [String] :reference Su id para este cliente o pedido, como «Pedido 1042».
     # @option params [String] :description Una línea que el cliente ve arriba del formulario: para qué son sus datos.
-    # @option params [Integer] :expires_in_days Días que la liga sirve, de 1 a 60.
+    # @option params [Integer] :expires_in_days Días que el enlace sirve, de 1 a 60.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -7817,7 +7817,7 @@ module Fiscalisto
 
     # Listar solicitudes de datos
     #
-    # Las ligas para pedir datos fiscales, las más recientes primero, con su estado.
+    # Los enlaces para pedir datos fiscales, los más recientes primero, con su estado.
     #
     # GET /v1/customer_data_requests
     # https://fiscalisto.com/docs/api/referencia/clientes/list-customer-data-requests
@@ -7840,7 +7840,7 @@ module Fiscalisto
 
     # Ver una solicitud de datos
     #
-    # Una solicitud de datos: su liga y, si el cliente ya contestó, sus datos fiscales y el cliente que se guardó.
+    # Una solicitud de datos: su enlace y, si el cliente ya contestó, sus datos fiscales y el cliente que se guardó.
     #
     # GET /v1/customer_data_requests/{id}
     # https://fiscalisto.com/docs/api/referencia/clientes/get-customer-data-request
@@ -7855,7 +7855,7 @@ module Fiscalisto
 
     # Cancelar una solicitud de datos
     #
-    # La liga deja de funcionar. Una que el cliente ya contestó no se cancela.
+    # El enlace deja de funcionar. Uno que el cliente ya contestó no se cancela.
     #
     # DELETE /v1/customer_data_requests/{id}
     # https://fiscalisto.com/docs/api/referencia/clientes/cancel-customer-data-request
@@ -12495,7 +12495,7 @@ module Fiscalisto
 
     # Abrir un turno de caja
     #
-    # Abre el turno de una caja con su fondo inicial, como «Abrir caja» en el punto de venta. La llave cobra como la persona que la creó: necesita su permiso de Punto de venta y su RFC, y si esa persona es un cajero (Configurar caja › Cajeros y PIN), solo en sus cajas; una caja con PIN de cajero obligatorio solo la abre uno de sus cajeros. Su corte muestra quién lo abrió, marcado «vía API». En una empresa, un turno nuevo sigue su plan: sin un plan de pago, o si la sucursal pasa de las que cubre su Punto de venta, responde `403` `feature_not_in_plan`. Un turno ya abierto siempre se termina.
+    # Abre el turno de una caja con su fondo inicial, como «Abrir caja» en el punto de venta. La llave cobra como la persona que la creó: necesita su permiso de Punto de venta y su RFC, y si esa persona es un cajero (Configurar caja › Corte y cajeros), solo en sus cajas; una caja con NIP de cajero obligatorio solo la abre uno de sus cajeros. Su corte muestra quién lo abrió, marcado «vía API». En una empresa, un turno nuevo sigue su plan: sin un plan de pago, o si la sucursal pasa de las que cubre su Punto de venta, responde `403` `feature_not_in_plan`. Un turno ya abierto siempre se termina.
     #
     # POST /v1/pos/sessions
     # https://fiscalisto.com/docs/api/referencia/punto-de-venta/open-pos-session
@@ -12534,7 +12534,7 @@ module Fiscalisto
 
     # Cobrar una venta
     #
-    # Cobra una venta en un turno abierto, como en la caja: los precios, promociones, impuestos y descuentos los calcula Fiscalisto con las reglas de la caja, descuenta existencias del almacén del turno y crea su ticket, que el cliente factura en el portal de autofactura o entra en la factura global. Un descuento o precio que la caja pide autorizar con PIN de supervisor solo lo da una llave de un administrador.
+    # Cobra una venta en un turno abierto, como en la caja: los precios, promociones, impuestos y descuentos los calcula Fiscalisto con las reglas de la caja, descuenta existencias del almacén del turno y crea su ticket, que el cliente factura en el portal de autofactura o entra en la factura global. Un descuento o precio que la caja pide autorizar con NIP de supervisor solo lo da una llave de un administrador.
     #
     # POST /v1/pos/sessions/{id}/sales
     # https://fiscalisto.com/docs/api/referencia/punto-de-venta/create-pos-sale
@@ -12552,7 +12552,7 @@ module Fiscalisto
     # @option params [String] :coupon_code Un cupón de las promociones de la caja.
     # @option params [String] :loyalty_account_id La cuenta de lealtad que acumula (o canjea) puntos.
     # @option params [Integer] :loyalty_redeem_points Puntos a canjear como descuento.
-    # @option params [String] :receipt_email Manda el ticket a este correo con su liga para facturarlo.
+    # @option params [String] :receipt_email Manda el ticket a este correo con su enlace para facturarlo.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -15525,7 +15525,7 @@ module Fiscalisto
 
     # Cambiar una cotización
     #
-    # Solo lo que mande cambia. Un borrador cambia ahí mismo; una que ya se envió (también si venció, se rechazó o se retiró) se vuelve una versión nueva en borrador (mismo número, version + 1) que el cliente ve al mandarla; mientras, su liga muestra la anterior. Una aceptada o facturada ya no cambia.
+    # Solo lo que mande cambia. Un borrador cambia ahí mismo; una que ya se envió (también si venció, se rechazó o se retiró) se vuelve una versión nueva en borrador (mismo número, version + 1) que el cliente ve al mandarla; mientras, su enlace muestra la anterior. Una aceptada o facturada ya no cambia.
     #
     # POST /v1/quotes/{id}
     # https://fiscalisto.com/docs/api/referencia/cotizaciones/update-quote
@@ -15568,14 +15568,14 @@ module Fiscalisto
 
     # Mandar una cotización
     #
-    # La manda por correo con su PDF y la liga donde el cliente la ve, la acepta, pide cambios o la rechaza. Con send_email: false solo se marca enviada y contesta url, para que usted la mande por WhatsApp o su propio correo.
+    # La manda por correo con su PDF y el enlace donde el cliente la ve, la acepta, pide cambios o la rechaza. Con send_email: false solo se marca enviada y contesta url, para que usted la mande por WhatsApp o su propio correo.
     #
     # POST /v1/quotes/{id}/send
     # https://fiscalisto.com/docs/api/referencia/cotizaciones/send-quote
     #
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
-    # @option params [Boolean] :send_email Mandarla por correo, con su PDF y la liga (por omisión true).
+    # @option params [Boolean] :send_email Mandarla por correo, con su PDF y el enlace (por omisión true).
     # @option params [String] :to A quién (hasta 5 correos).
     # @option params [String] :message Un mensaje en el correo.
     # @option params [Boolean] :auto_invoice Al aceptarla, timbrar la factura sola (con los datos fiscales del cliente; si no los tiene, la página se los…
@@ -15604,7 +15604,7 @@ module Fiscalisto
 
     # Retirar una cotización
     #
-    # Usted ya no la ofrece: su liga dice que se retiró y el cliente ya no la puede aceptar (status withdrawn, decided_by user). Llega quote.withdrawn. Para ofrecerla de nuevo, cámbiela con POST /v1/quotes/{id} (una versión nueva) y mándela. Una que nunca se envió se borra: 400 quote_not_sent.
+    # Usted ya no la ofrece: su enlace dice que se retiró y el cliente ya no la puede aceptar (status withdrawn, decided_by user). Llega quote.withdrawn. Para ofrecerla de nuevo, cámbiela con POST /v1/quotes/{id} (una versión nueva) y mándela. Una que nunca se envió se borra: 400 quote_not_sent.
     #
     # POST /v1/quotes/{id}/withdraw
     # https://fiscalisto.com/docs/api/referencia/cotizaciones/withdraw-quote
@@ -15874,7 +15874,7 @@ module Fiscalisto
 
     # Mandar un pedido
     #
-    # Por correo, con su PDF y la liga donde su cliente lo confirma (llega sales_order.customer_confirmed), firma cada entrega y abre sus facturas. Con send_email: false solo contesta url. En borrador, 400 sales_order_draft.
+    # Por correo, con su PDF y el enlace donde su cliente lo confirma (llega sales_order.customer_confirmed), firma cada entrega y abre sus facturas. Con send_email: false solo contesta url. En borrador, 400 sales_order_draft.
     #
     # POST /v1/sales_orders/{id}/send
     # https://fiscalisto.com/docs/api/referencia/pedidos/send-sales-order
