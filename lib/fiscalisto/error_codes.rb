@@ -541,6 +541,9 @@ module Fiscalisto
     # Ese cambio ya no se puede deshacer: ya se deshizo, el ajuste cambió otra vez después (deshaga primero el más reciente) o ya no tiene el valor que dejó ese cambio.
     SETTING_CHANGE_NOT_UNDOABLE = "setting_change_not_undoable"
 
+    # La liquidación no se puede ligar, registrar o eliminar así (el depósito es de otro importe, la factura es de otro RFC, no cuadra, ya tiene póliza…). El mensaje dice por qué.
+    SETTLEMENT_INVALID = "settlement_invalid"
+
     # Demasiados timbres seguidos del mismo emisor. Espere lo que dice Retry-After; para muchas facturas use POST /v1/invoice_batches, y para una nómina POST /v1/payroll_batches.
     STAMP_RATE_LIMIT = "stamp_rate_limit"
 
@@ -802,6 +805,7 @@ module Fiscalisto
       SAT_UNAVAILABLE,
       SEARCH_QUERY_INVALID,
       SETTING_CHANGE_NOT_UNDOABLE,
+      SETTLEMENT_INVALID,
       STAMP_RATE_LIMIT,
       STORE_ALREADY_CONNECTED,
       STORE_CONNECTION_FAILED,

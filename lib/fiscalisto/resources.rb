@@ -1992,6 +1992,233 @@ module Fiscalisto
     end
   end
 
+  # Conciliación bancaria: fiscalisto.settlements.
+  class SettlementsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Mandar una liquidación
+    #
+    # Lo que explica un depósito de una plataforma, un procesador de pagos o una terminal: sus ventas, comisiones, envíos, devoluciones e impuestos retenidos, cada importe con su signo. opening_balance más la suma de las operaciones, menos payout y closing_balance, debe dar cero; si no, difference dice cuánto falta y no se puede registrar. Lo que ya mandó con el mismo reference no se repite, y una operación que cambió de importe se queda como estaba y sale en warnings.
+    #
+    # POST /v1/settlements
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/create-settlement
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :origin (obligatorio) Quién depositó: stripe, mercado_pago, clip, card_terminal (la terminal de un banco), mercado_libre, amazon, t…
+    # @option params [String] :account La afiliación, tienda o cuenta en el origen, si el emisor tiene varias.
+    # @option params [String] :reference (obligatorio) El identificador del depósito en el origen (po_… en Stripe).
+    # @option params [String] :date (obligatorio) El día en que el origen pagó (AAAA-MM-DD).
+    # @option params [Numeric] :payout (obligatorio) Lo que el origen depositó en el banco.
+    # @option params [String] :currency MXN por omisión.
+    # @option params [Numeric] :opening_balance Lo que el origen ya debía antes de estas operaciones.
+    # @option params [Numeric] :closing_balance Lo que el origen se quedó debiendo después del depósito.
+    # @option params [Array] :operations (obligatorio) Lo que explica el depósito, hasta 5,000 por solicitud.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlements", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar liquidaciones
+    #
+    # Las más recientes primero. suggested_deposits y suggested_fee_invoices solo vienen al pedir una (null aquí).
+    #
+    # GET /v1/settlements
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/list-settlements
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :origin Solo las de este origen.
+    # @option params [String] :stage awaiting_deposit (sin su depósito), unposted (con depósito y sin póliza) o posted (con póliza).
+    # @option params [String] :date[gte] Pagadas desde, incluido.
+    # @option params [String] :date[gt] Pagadas después de, sin incluirlo.
+    # @option params [String] :date[lte] Pagadas hasta, incluido.
+    # @option params [String] :date[lt] Pagadas antes de, sin incluirlo.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/settlements", params, opts, kw)
+    end
+
+    # Ver una liquidación
+    #
+    # Con su depósito o los que encajan (suggested_deposits), las facturas de sus ventas y de su comisión, lo que falta y la póliza que se registraría.
+    #
+    # GET /v1/settlements/{id}
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/get-settlement
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/settlements/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Eliminar una liquidación
+    #
+    # La borra con sus operaciones, y su depósito vuelve a open. Con póliza contesta settlement_invalid: quítela antes.
+    #
+    # DELETE /v1/settlements/{id}
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/delete-settlement
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/settlements/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Listar las operaciones de una liquidación
+    #
+    # En el orden en que se mandaron, cada una con la factura que la ampara.
+    #
+    # GET /v1/settlements/{id}/operations
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/list-settlement-operations
+    #
+    # @param id [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :type Solo las de este tipo.
+    # @option params [Boolean] :without_invoice true para ver solo las ventas y devoluciones sin su factura.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def operations(id, params = nil, opts = nil, **kw)
+      @client.list_call("/v1/settlements/#{Core.path(id)}/operations", params, opts, kw)
+    end
+
+    # Ligar el depósito del banco
+    #
+    # El depósito (btx_…) que esta liquidación explica: del mismo emisor, sin conciliar, en pesos y por el mismo importe. Queda classified como liquidacion. No registra nada.
+    #
+    # POST /v1/settlements/{id}/deposit
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/link-settlement-deposit
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :bank_transaction (obligatorio) El depósito (btx_…): del mismo emisor, sin conciliar y por el mismo importe.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def link_deposit(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlements/#{Core.path(id)}/deposit", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Quitar el depósito
+    #
+    # El depósito vuelve a open. Con póliza contesta settlement_invalid: quítela antes.
+    #
+    # DELETE /v1/settlements/{id}/deposit
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/unlink-settlement-deposit
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def unlink_deposit(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/settlements/#{Core.path(id)}/deposit", nil, opts, kw)
+    end
+
+    # Ligar una factura a la liquidación
+    #
+    # Con operation, la factura (o nota de crédito) que ampara esa venta o devolución; sin él, la factura que el origen le dio por su comisión. Una factura global ampara muchas ventas, y ninguna más de su total.
+    #
+    # POST /v1/settlements/{id}/invoices
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/link-settlement-invoice
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :invoice (obligatorio) La factura: el UUID de cualquiera, o inv_… de una que emitió con Fiscalisto.
+    # @option params [String] :operation La venta o devolución que ampara (el id de GET /v1/settlements/{id}/operations).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def link_invoice(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlements/#{Core.path(id)}/invoices", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Quitar una factura de la liquidación
+    #
+    # Sin operation, quita la factura de la comisión; con él, la de esa venta o devolución. La factura no cambia.
+    #
+    # DELETE /v1/settlements/{id}/invoices/{uuid}
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/unlink-settlement-invoice
+    #
+    # @param id [String]
+    # @param uuid [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :operation La operación de la que se quita (su id).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def unlink_invoice(id, uuid, params = nil, opts = nil, **kw)
+      @client.call("DELETE", "/v1/settlements/#{Core.path(id)}/invoices/#{Core.path(uuid)}", params, opts, kw, send: :query)
+    end
+
+    # Registrar la póliza de una liquidación
+    #
+    # Registra la póliza de proposed_entry con la fecha del depósito. Las ventas y la comisión ya están en la contabilidad por sus CFDI: la póliza pasa el neto a la cuenta de banco y los impuestos retenidos a su cuenta. Repetirla no crea otra. En un mes cerrado contesta period_closed.
+    #
+    # POST /v1/settlements/{id}/post
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/post-settlement
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Boolean] :rebuild true para rehacer una póliza que ya no coincide con la liquidación (status outdated).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def post(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlements/#{Core.path(id)}/post", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Quitar la póliza de una liquidación
+    #
+    # La póliza sale de la contabilidad; el depósito y las facturas siguen ligados.
+    #
+    # DELETE /v1/settlements/{id}/post
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/unpost-settlement
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def unpost(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/settlements/#{Core.path(id)}/post", nil, opts, kw)
+    end
+
+    # Ver los impuestos retenidos por plataformas
+    #
+    # Mes por mes, el ISR y el IVA que dicen las liquidaciones contra las constancias de retenciones que recibió (clave 26). En la declaración se acredita lo que dice la constancia.
+    #
+    # GET /v1/settlement_withholdings
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/get-settlement-withholdings
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :year (obligatorio) El año.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def withholdings(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/settlement_withholdings", params, opts, kw, send: :query)
+    end
+  end
+
   # Tickets de compra: fiscalisto.purchase_receipts.
   class PurchaseReceiptsResource
     def initialize(client)
@@ -17442,6 +17669,11 @@ module Fiscalisto
     # Conciliación bancaria.
     def bank_transactions
       @bank_transactions ||= BankTransactionsResource.new(self)
+    end
+
+    # Conciliación bancaria.
+    def settlements
+      @settlements ||= SettlementsResource.new(self)
     end
 
     # Tickets de compra.
