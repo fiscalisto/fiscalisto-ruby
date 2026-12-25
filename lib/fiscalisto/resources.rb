@@ -322,7 +322,7 @@ module Fiscalisto
 
     # Archivar un emisor
     #
-    # Deja de timbrar; sus comprobantes se quedan.
+    # Deja de timbrar; sus comprobantes se quedan. Archivarlo no borra su CSD ni su e.firma: siguen guardados, cifrados, para poder cancelar sus facturas. Para borrarlos, antes o después de archivarlo, use DELETE /v1/issuers/{id}/certificates y DELETE /v1/issuers/{id}/efirma.
     #
     # DELETE /v1/issuers/{id}
     # https://fiscalisto.com/docs/api/referencia/emisores/archive-issuer
@@ -337,7 +337,7 @@ module Fiscalisto
 
     # Subir el CSD
     #
-    # El certificado de sello digital (.cer y .key en base64) y la contraseña de la llave. Se guarda cifrado y solo se usa para sellar. En pruebas se revisa pero se timbra con el CSD de pruebas del SAT.
+    # El certificado de sello digital (.cer y .key en base64) y la contraseña de la llave. Se guarda cifrado y solo se usa para sellar; puede borrarlo con DELETE. En pruebas se revisa pero se timbra con el CSD de pruebas del SAT.
     #
     # POST /v1/issuers/{id}/certificates
     # https://fiscalisto.com/docs/api/referencia/emisores/upload-certificate
@@ -352,6 +352,21 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def upload_certificate(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/issuers/#{Core.path(id)}/certificates", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar el CSD
+    #
+    # Borra para siempre el CSD del emisor: el certificado, la llave y la contraseña, y la copia registrada con el PAC deja de poder usarse. Desde ese momento no timbra ni cancela, tampoco lo programado, lo recurrente ni lo que esté en cola, que falla con el aviso de que falta el CSD; lo que ya se estaba enviando termina. Sus comprobantes se quedan. También funciona con un emisor archivado. Repetirla contesta lo mismo. Para volver a timbrar suba otro CSD. Manda el evento issuer.certificate_deleted. En pruebas el emisor queda en needs_certificate hasta que mande un CSD.
+    #
+    # DELETE /v1/issuers/{id}/certificates
+    # https://fiscalisto.com/docs/api/referencia/emisores/delete-certificate
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete_certificate(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/issuers/#{Core.path(id)}/certificates", nil, opts, kw)
     end
 
     # Ver el diseño del PDF
@@ -457,7 +472,7 @@ module Fiscalisto
 
     # Firmar el contrato con el PAC
     #
-    # Una sola vez por RFC antes de timbrar en producción: firma el contrato de servicio del PAC con la e.firma del emisor. La e.firma se usa en memoria para esa firma y no se guarda, salvo que mande keep_for_downloads: true para pedirle al SAT las facturas del emisor (POST /v1/sat_downloads); entonces se guarda cifrada y puede borrarla con DELETE. En pruebas no firma nada ni se guarda: con keep_for_downloads se revisa igual y queda su vencimiento en sat_downloads.efirma_expires_at.
+    # Una sola vez por RFC antes de timbrar en producción: firma el contrato de servicio del PAC con la e.firma del emisor. La e.firma se usa en memoria para esa firma y no se guarda, salvo que mande keep_for_downloads: true para pedirle al SAT las facturas del emisor (POST /v1/sat_downloads); entonces se guarda cifrada y puede borrarla con DELETE. En pruebas no firma nada ni se guarda, pero se revisa igual (también acepta las e.firma de prueba del SAT): con keep_for_downloads queda su vencimiento en sat_downloads.efirma_expires_at.
     #
     # POST /v1/issuers/{id}/efirma
     # https://fiscalisto.com/docs/api/referencia/emisores/sign-efirma
@@ -477,7 +492,7 @@ module Fiscalisto
 
     # Borrar la e.firma guardada
     #
-    # Borra la e.firma que guardó con keep_for_downloads. El emisor sigue timbrando; ya no puede pedir descargas al SAT hasta que la mande de nuevo.
+    # Borra para siempre la e.firma que guardó con keep_for_downloads: el certificado, la llave y la contraseña. El emisor sigue timbrando; ya no puede pedir descargas al SAT hasta que la mande de nuevo. También funciona con un emisor archivado, que la conserva hasta que la borre. Repetirla contesta lo mismo.
     #
     # DELETE /v1/issuers/{id}/efirma
     # https://fiscalisto.com/docs/api/referencia/emisores/delete-efirma
@@ -1284,6 +1299,23 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def set_online_payment(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/invoices/#{Core.path(id)}/online_payment", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver lo que queda por acreditar de una factura
+    #
+    # Cuánto acreditaron sus notas de crédito, cuánto queda antes y después de impuestos, las unidades que quedan por devolver de cada concepto y los ids de las notas.
+    #
+    # GET /v1/invoices/{id}/creditable
+    # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/get-invoice-creditable
+    #
+    # @param id [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Con un UUID en vez del id, el emisor (iss_…) si la cuenta tiene varios.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def creditable(id, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/invoices/#{Core.path(id)}/creditable", params, opts, kw, send: :query)
     end
 
     # Crear un enlace para descargar una factura
@@ -2427,6 +2459,8 @@ module Fiscalisto
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [Integer] :folio Folio (Folio).
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
     # @option params [String] :replaces El complemento de pago que este sustituye (inv_… o su UUID): se timbra el corregido relacionado 04, con su pa…
     # @option params [Array] :documents (obligatorio) Las facturas que paga (DoctoRelacionado).
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
@@ -2456,6 +2490,8 @@ module Fiscalisto
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [Integer] :folio Folio (Folio).
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
     # @option params [String] :replaces El complemento de pago que este sustituye (inv_… o su UUID): se timbra el corregido relacionado 04, con su pa…
     # @option params [Array] :documents (obligatorio) Las facturas que paga (DoctoRelacionado).
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
@@ -2479,7 +2515,7 @@ module Fiscalisto
 
     # Timbrar una nota de crédito
     #
-    # Un egreso (tipo E) relacionado 01 (o 03, devolución) a una factura, con su IVA y retenciones en la misma proporción. amount es antes de impuestos.
+    # Un egreso (tipo E) relacionado 01 (o 03, devolución) a una factura, con su IVA y retenciones. Mande amount (antes de impuestos, repartido entre toda la factura), total (con impuestos) o items (las unidades o el descuento de ciertos conceptos). Nunca acredita más de lo que queda de la factura ni de cada concepto.
     #
     # POST /v1/credit_notes
     # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/create-credit-note
@@ -2487,10 +2523,15 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :invoice (obligatorio) La factura (inv_… o su UUID).
-    # @option params [Numeric] :amount (obligatorio) Importe de la nota antes de impuestos: Fiscalisto agrega el IVA y las retenciones de la factura en la misma p…
+    # @option params [Numeric] :amount Importe de la nota antes de impuestos: Fiscalisto agrega el IVA y las retenciones de la factura en la misma p…
+    # @option params [Numeric] :total En lugar de amount: el total de la nota con impuestos, lo que le devuelve al cliente.
+    # @option params [Array] :items En lugar de amount: los conceptos de la factura que se devuelven o se descuentan, cada uno con su propio IVA,…
     # @option params [String] :description Descripción del concepto de la nota (Descripcion), como «Descuento por pronto pago».
     # @option params [String] :payment_form (obligatorio) Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
     # @option params [String] :relationship Tipo de relación (TipoRelacion) con la factura: 01 nota de crédito (por omisión) o 03 devolución de mercancía.
+    # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [Integer] :folio Folio (Folio).
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [String] :email Correo a donde se envía (varios separados por comas).
     # @option params [String] :email_cc Correos con copia, separados por comas.
@@ -2500,6 +2541,36 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def create(params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/credit_notes", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Revisar una nota de crédito sin timbrar
+    #
+    # El mismo cuerpo y las mismas revisiones que POST /v1/credit_notes, sin timbrar: los conceptos, los impuestos y el total de la nota, y el XML sin sellar. No pide Idempotency-Key y sirve con una llave de solo lectura.
+    #
+    # POST /v1/credit_notes/preview
+    # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/preview-credit-note
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :invoice (obligatorio) La factura (inv_… o su UUID).
+    # @option params [Numeric] :amount Importe de la nota antes de impuestos: Fiscalisto agrega el IVA y las retenciones de la factura en la misma p…
+    # @option params [Numeric] :total En lugar de amount: el total de la nota con impuestos, lo que le devuelve al cliente.
+    # @option params [Array] :items En lugar de amount: los conceptos de la factura que se devuelven o se descuentan, cada uno con su propio IVA,…
+    # @option params [String] :description Descripción del concepto de la nota (Descripcion), como «Descuento por pronto pago».
+    # @option params [String] :payment_form (obligatorio) Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
+    # @option params [String] :relationship Tipo de relación (TipoRelacion) con la factura: 01 nota de crédito (por omisión) o 03 devolución de mercancía.
+    # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [Integer] :folio Folio (Folio).
+    # @option params [Boolean] :continue_sequence Con un folio elegido: true para que los siguientes sigan desde ese número.
+    # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
+    # @option params [String] :email Correo a donde se envía (varios separados por comas).
+    # @option params [String] :email_cc Correos con copia, separados por comas.
+    # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def preview(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/credit_notes/preview", params, opts, kw, send: :body, idempotent: true)
     end
 
     # Ver la devolución de una nota en el inventario
@@ -13900,7 +13971,7 @@ module Fiscalisto
 
     # Registrar un ticket
     #
-    # Una venta que su comprador factura él mismo: con el código (code) y el total en el portal del emisor (url, que puede incrustar en su página con fiscalisto.js), da sus datos fiscales y la factura se timbra al momento con los timbres de su cuenta. Lo que nadie factura entra solo en la factura global del periodo. Registrar otra vez el mismo folio con el mismo total contesta el ticket que ya existe (los reintentos son seguros); con otro total, 409. Una venta de varios conceptos (el folio de un hotel) va en lines, cada uno con su clave SAT, descripción, impuestos y monto.
+    # Una venta que su comprador factura él mismo: con el código (code) y el total en el portal del emisor (url, que puede incrustar en su página con fiscalisto.js), da sus datos fiscales y la factura se timbra al momento con los timbres de su cuenta. Lo que nadie factura entra solo en la factura global del periodo. Registrar otra vez la misma venta con su folio contesta el ticket que ya existe (los reintentos son seguros); con otro total, forma de pago, fecha, sucursal o conceptos, o si ese ticket se canceló, 409 `ticket_folio_taken` y no se registra nada. Para corregirlo, POST /v1/tickets/{id}. Una venta de varios conceptos (el folio de un hotel) va en lines, cada uno con su clave SAT, descripción, impuestos y monto.
     #
     # POST /v1/tickets
     # https://fiscalisto.com/docs/api/referencia/autofactura/create-ticket
@@ -13963,6 +14034,23 @@ module Fiscalisto
       @client.list_call("/v1/tickets", params, opts, kw)
     end
 
+    # Registrar varios tickets
+    #
+    # Hasta 1,000 ventas en una solicitud, cada una como en POST /v1/tickets y con su propia respuesta en `results`, en el orden en que las mandó: `created`, `existing` (la misma venta ya estaba registrada) o `failed` con su error, sin detener a las demás. Repetir la solicitud es seguro: cada folio se registra una vez. Un campo mal escrito en cualquiera rechaza toda la solicitud con `400`, y `param` dice en cuál.
+    #
+    # POST /v1/ticket_batches
+    # https://fiscalisto.com/docs/api/referencia/autofactura/create-ticket-batch
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…) que vendió.
+    # @option params [Array] :tickets (obligatorio) Las ventas, hasta 1,000, cada una como en POST /v1/tickets.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_batch(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/ticket_batches", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Ver un ticket
     #
     # Un ticket de autofactura: si ya se facturó (invoice) o entró en la factura global (global_invoice).
@@ -13976,6 +14064,41 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def get(id, opts = nil, **kw)
       @client.call("GET", "/v1/tickets/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Corregir un ticket
+    #
+    # Corrige una venta registrada con un error (total, conceptos, forma de pago, fecha, sucursal, quién pagó) mientras nadie la ha facturado: conserva su folio y su código. También cambia su plazo (`invoiceable_until`) o lo asocia a una factura que ya timbró por esa venta (`invoice`). Si ya se facturó o entró en una factura global, contesta `ticket_not_pending`: cancele primero ese CFDI. Un ticket de una caja, o los importes de uno de su tienda en línea o de Stripe, se corrigen donde se hizo la venta.
+    #
+    # POST /v1/tickets/{id}
+    # https://fiscalisto.com/docs/api/referencia/autofactura/update-ticket
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :payment_form c_FormaPago con la que se pagó.
+    # @option params [Numeric] :total Lo que se cobró, impuestos incluidos y sin propina.
+    # @option params [Numeric] :exchange_rate Tipo de cambio en pesos de un ticket en otra moneda.
+    # @option params [Numeric] :tip Propina: no va en la factura.
+    # @option params [String] :sold_at Cuándo se vendió: ISO 8601, o la hora de la Ciudad de México sin zona.
+    # @option params [String] :branch La sucursal (brn_…) de la venta.
+    # @option params [Hash] :buyer Quién pagó.
+    # @option params [String] :product El concepto corregido: un producto (prd_…) de su catálogo que no lleve existencias.
+    # @option params [String] :description El concepto.
+    # @option params [String] :product_key c_ClaveProdServ (8 dígitos), si no usa `product`.
+    # @option params [String] :unit_key c_ClaveUnidad.
+    # @option params [String] :iva Tasa de IVA incluida en el total.
+    # @option params [Array] :local_taxes Impuestos locales incluidos en su total, como el ISH 3.5% de hospedaje, con `product_key` (un producto lleva…
+    # @option params [Numeric] :ieps IEPS incluido en su total, con `product_key` (un producto lleva el suyo): una tasa de c_TasaOCuota como 0.08…
+    # @option params [String] :ieps_factor `Tasa` (por omisión) o `Cuota` (pesos por unidad).
+    # @option params [Array] :lines Todos los conceptos de la venta, ya corregidos: reemplazan a los que tenía.
+    # @option params [String] :invoiceable_until El último día (AAAA-MM-DD) en que su comprador puede facturarlo, en vez del plazo del emisor: hasta un año de…
+    # @option params [String] :invoice Una factura de ingreso vigente (inv_…) que ya le timbró a su cliente por esta venta: el ticket queda `invoice…
+    # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/tickets/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
     end
 
     # Cancelar un ticket
