@@ -2233,6 +2233,74 @@ module Fiscalisto
       @client.call("DELETE", "/v1/settlements/#{Core.path(id)}/post", nil, opts, kw)
     end
 
+    # Listar las conexiones automáticas de liquidaciones
+    #
+    # Las cuentas de Stripe y Mercado Pago que el emisor ya conectó en Cobros en línea, y si sus depósitos llegan solos. Con skipped_deposits, los que no se pudieron traer y por qué.
+    #
+    # GET /v1/settlement_connections
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/list-settlement-connections
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def connections(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/settlement_connections", params, opts, kw, send: :query)
+    end
+
+    # Encender una conexión automática
+    #
+    # Desde since, cada depósito de la cuenta llega como liquidación con sus ventas, comisiones e impuestos. Fiscalisto solo lee: no confirma depósitos ni registra pólizas. Sin una cuenta conectada contesta settlement_invalid. Repetirla con otro since vuelve a leer desde ese día sin duplicar.
+    #
+    # POST /v1/settlement_connections/{origin}
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/enable-settlement-connection
+    #
+    # @param origin [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :since (obligatorio) Desde qué día traer los depósitos (AAAA-MM-DD), hasta 5 años atrás.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def enable_connection(origin, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlement_connections/#{Core.path(origin)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Apagar una conexión automática
+    #
+    # Las liquidaciones que ya trajo se quedan.
+    #
+    # DELETE /v1/settlement_connections/{origin}
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/disable-settlement-connection
+    #
+    # @param origin [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def disable_connection(origin, params = nil, opts = nil, **kw)
+      @client.call("DELETE", "/v1/settlement_connections/#{Core.path(origin)}", params, opts, kw, send: :query)
+    end
+
+    # Traer los depósitos ahora
+    #
+    # Lee la cuenta en ese momento, hasta 20 segundos; lo que falte sigue solo. Mercado Pago tarda unos minutos en preparar su reporte: mientras, preparing es true. Si ya se está leyendo contesta settlement_invalid.
+    #
+    # POST /v1/settlement_connections/{origin}/run
+    # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/run-settlement-connection
+    #
+    # @param origin [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def run_connection(origin, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/settlement_connections/#{Core.path(origin)}/run", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Ver los impuestos retenidos por plataformas
     #
     # Mes por mes, el ISR y el IVA que dicen las liquidaciones contra las constancias de retenciones que recibió (clave 26). En la declaración se acredita lo que dice la constancia.
@@ -3335,6 +3403,66 @@ module Fiscalisto
       @client.call("POST", "/v1/employees/#{Core.path(id)}/portal", params, opts, kw, send: :body, idempotent: true)
     end
 
+    # Ver los datos del contrato de un empleado
+    #
+    # Lo que el artículo 25 de la Ley Federal del Trabajo pide en el contrato y la nómina no guarda: domicilio, servicios, lugar, horario, pago y beneficiarios.
+    #
+    # GET /v1/employees/{id}/contract_data
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-contract-data
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_contract_data(id, opts = nil, **kw)
+      @client.call("GET", "/v1/employees/#{Core.path(id)}/contract_data", nil, opts, kw)
+    end
+
+    # Guardar los datos del contrato de un empleado
+    #
+    # Cambia lo que mande; null borra el dato. Los borradores toman el dato nuevo; lo ya enviado no cambia.
+    #
+    # POST /v1/employees/{id}/contract_data
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-employee-contract-data
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :nationality La nacionalidad (art.
+    # @option params [String] :marital_status El estado civil (art.
+    # @option params [String] :address El domicilio del trabajador (art.
+    # @option params [String] :phone Su teléfono.
+    # @option params [String] :duties Los servicios que presta, con la mayor precisión posible (art.
+    # @option params [String] :work_place El lugar o los lugares de trabajo (art.
+    # @option params [String] :schedule El horario, en palabras (art.
+    # @option params [Numeric] :weekly_hours Las horas a la semana (art.
+    # @option params [String] :rest_days Los días de descanso (art.
+    # @option params [String] :pay_place El lugar de pago (art.
+    # @option params [String] :pay_day El día de pago (art.
+    # @option params [Array] :beneficiaries A quién se pagan salarios y prestaciones si el trabajador muere o desaparece (arts.
+    # @option params [String] :emergency_name A quién llamar en una emergencia.
+    # @option params [String] :emergency_phone El teléfono de esa persona.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_contract_data(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employees/#{Core.path(id)}/contract_data", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver qué falta de la salida de un empleado
+    #
+    # Con end_date en el pasado o de hoy: la constancia de servicios, el aviso de rescisión, el aviso de la pensión alimenticia, la baja al IMSS, el finiquito, la renuncia y el convenio, según su caso, con su fundamento y su último día. Cada paso queda hecho cuando existe su prueba: el documento firmado, el archivo guardado, el recibo timbrado o el movimiento presentado. steps viene vacío mientras el empleado sigue activo.
+    #
+    # GET /v1/employees/{id}/exit_steps
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-exit-steps
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_exit_steps(id, opts = nil, **kw)
+      @client.call("GET", "/v1/employees/#{Core.path(id)}/exit_steps", nil, opts, kw)
+    end
+
     # Capacitación de un empleado
     #
     # Su ocupación del Catálogo Nacional de Ocupaciones (la suya o la de su puesto), su grado de estudios y los cursos que tomó con su constancia.
@@ -3405,6 +3533,7 @@ module Fiscalisto
     # @option params [Boolean] :vacation Al aprobar o rechazar los días que pidió, con su nota.
     # @option params [Boolean] :survey Cuando se abre una encuesta NOM-035 o de clima para él (POST /v1/climate_surveys/{id}/open).
     # @option params [Boolean] :review Cuando se abre un ciclo de Desempeño con evaluaciones que le toca hacer (POST /v1/review_cycles/{id}/open).
+    # @option params [Boolean] :document Cuando se le envía un documento para firmar (POST /v1/employee_documents/{id}/send).
     # @option params [Integer] :sign_reminder_days Si un recibo sigue sin firmar de recibido estos días después de timbrarse, se le recuerda una vez.
     # @option params [Boolean] :email_fallback A quien no activó los avisos en su celular le llega el mismo aviso a su correo.
     # @option params [Boolean] :quiet_hours Los avisos de entre las 21:00 y las 7:00 (hora del centro) llegan a las 7:00.
@@ -3617,6 +3746,8 @@ module Fiscalisto
     # @option params [Numeric] :vacation_days_taken finiquito: los días de vacaciones del año de servicio en curso que ya tomó.
     # @option params [Numeric] :vacation_days_owed finiquito: los días de vacaciones de años de servicio cumplidos que no disfrutó ni han prescrito; se pagan co…
     # @option params [Numeric] :daily_commissions aguinaldo y finiquito: lo que el empleado gana en comisiones por día, en promedio del último año (LFT art.
+    # @option params [Array] :loans finiquito: lo que se descuenta de los préstamos y anticipos que debe.
+    # @option params [Boolean] :loans_agreed finiquito con loans: true si el empleado está de acuerdo con el descuento (LFT art.
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @option params [String] :confirmation_token El confirmation_token de POST /v1/payroll_receipts/extraordinary/preview: timbra solo si el recibo calculado…
@@ -3647,6 +3778,8 @@ module Fiscalisto
     # @option params [Numeric] :vacation_days_taken finiquito: los días de vacaciones del año de servicio en curso que ya tomó.
     # @option params [Numeric] :vacation_days_owed finiquito: los días de vacaciones de años de servicio cumplidos que no disfrutó ni han prescrito; se pagan co…
     # @option params [Numeric] :daily_commissions aguinaldo y finiquito: lo que el empleado gana en comisiones por día, en promedio del último año (LFT art.
+    # @option params [Array] :loans finiquito: lo que se descuenta de los préstamos y anticipos que debe.
+    # @option params [Boolean] :loans_agreed finiquito con loans: true si el empleado está de acuerdo con el descuento (LFT art.
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @option params [String] :end_date finiquito: un último día trabajado supuesto, para simular el finiquito o la liquidación sin dar de baja al em…
@@ -4895,6 +5028,733 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def get(period, params = nil, opts = nil, **kw)
       @client.call("GET", "/v1/repse_returns/#{Core.path(period)}", params, opts, kw, send: :query)
+    end
+  end
+
+  # Nómina: fiscalisto.risk_cases.
+  class RiskCasesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Registrar un riesgo de trabajo
+    #
+    # Un accidente o una enfermedad de trabajo, su recaída o su revisión, para el registro que el patrón lleva (RACERF art. 34), como «Nómina › Prima de riesgo › Nuevo caso» en la app. Un caso abierto va sin ended_on: complételo con POST /v1/risk_cases/{id} cuando termine. Cuenta para la prima del año en que termina, menos los de trayecto (LSS art. 72). Es de un empleado (employee) o de alguien que no está en Nómina (worker_name).
+    #
+    # POST /v1/risk_cases
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-risk-case
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :employee El empleado que lo tuvo (emp_…).
+    # @option params [String] :worker_name El nombre de quien lo tuvo, si no es un empleado de Nómina.
+    # @option params [String] :social_security_number Su NSS.
+    # @option params [String] :curp Su CURP.
+    # @option params [String] :employer_registration El registro patronal donde ocurrió, de los del emisor.
+    # @option params [String] :kind (obligatorio) accidente (accidente de trabajo), enfermedad (enfermedad de trabajo) o trayecto (accidente entre su casa y el…
+    # @option params [String] :stage caso (uno nuevo, por omisión), recaida (solo sus días subsidiados) o revision (solo lo que aumentó el porcent…
+    # @option params [String] :occurred_on (obligatorio) Cuándo ocurrió (AAAA-MM-DD).
+    # @option params [String] :ended_on Cuándo terminó: el alta, el dictamen de incapacidad permanente o la defunción.
+    # @option params [Integer] :subsidized_days Días subsidiados por incapacidad temporal, de sus certificados.
+    # @option params [Numeric] :permanent_disability_percent Incapacidad permanente del dictamen del IMSS, en por ciento, de 0 a 100: 15 es 15%.
+    # @option params [Boolean] :death true si la persona falleció por este riesgo.
+    # @option params [String] :folio El folio del IMSS.
+    # @option params [String] :note Una nota.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/risk_cases", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar riesgos de trabajo
+    #
+    # Los casos del emisor, el más reciente primero por la fecha en que ocurrió. Con year, solo los que tocan ese año: ocurrieron a más tardar en él y siguen abiertos o terminaron en él o después.
+    #
+    # GET /v1/risk_cases
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-risk-cases
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :year Solo los que tocan este año.
+    # @option params [String] :employer_registration Solo los de este registro patronal.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/risk_cases", params, opts, kw)
+    end
+
+    # Ver un riesgo de trabajo
+    #
+    # Un caso con sus fechas, días subsidiados e incapacidad permanente.
+    #
+    # GET /v1/risk_cases/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-risk-case
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/risk_cases/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Cambiar un riesgo de trabajo
+    #
+    # Cambia lo que mande; lo demás queda. Al terminar el caso, mande ended_on con sus subsidized_days y, si lo hubo, permanent_disability_percent. Con otro employee, el nombre, el NSS y la CURP que no mande pasan a ser los suyos. No cambia una prima ya guardada: guárdela otra vez con POST /v1/risk_premiums.
+    #
+    # POST /v1/risk_cases/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-risk-case
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :employee El empleado que lo tuvo (emp_…).
+    # @option params [String] :worker_name El nombre de quien lo tuvo, si no es un empleado de Nómina.
+    # @option params [String] :social_security_number Su NSS.
+    # @option params [String] :curp Su CURP.
+    # @option params [String] :employer_registration El registro patronal donde ocurrió, de los del emisor.
+    # @option params [String] :kind accidente (accidente de trabajo), enfermedad (enfermedad de trabajo) o trayecto (accidente entre su casa y el…
+    # @option params [String] :stage caso (uno nuevo, por omisión), recaida (solo sus días subsidiados) o revision (solo lo que aumentó el porcent…
+    # @option params [String] :occurred_on Cuándo ocurrió (AAAA-MM-DD).
+    # @option params [String] :ended_on Cuándo terminó: el alta, el dictamen de incapacidad permanente o la defunción.
+    # @option params [Integer] :subsidized_days Días subsidiados por incapacidad temporal, de sus certificados.
+    # @option params [Numeric] :permanent_disability_percent Incapacidad permanente del dictamen del IMSS, en por ciento, de 0 a 100: 15 es 15%.
+    # @option params [Boolean] :death true si la persona falleció por este riesgo.
+    # @option params [String] :folio El folio del IMSS.
+    # @option params [String] :note Una nota.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/risk_cases/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un riesgo de trabajo
+    #
+    # Lo borra del registro. No cambia una prima ya guardada.
+    #
+    # DELETE /v1/risk_cases/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/delete-risk-case
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/risk_cases/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Nómina: fiscalisto.risk_premiums.
+  class RiskPremiumsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Cifras del año para la prima de riesgo
+    #
+    # Por registro patronal, lo que pide la fórmula: casos, días subsidiados, incapacidades permanentes y defunciones de los riesgos que terminaron en el año, los días cotizados de los recibos timbrados y la prima que paga hoy. También dice en qué meses faltan recibos y qué incapacidades por riesgo de trabajo de Asistencia no tienen su caso.
+    #
+    # GET /v1/risk_premiums/figures
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-risk-premium-figures
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :year El año que se revisa, desde 2020.
+    # @option params [String] :employer_registration Solo las de este registro patronal.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def figures(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/risk_premiums/figures", params, opts, kw, send: :query)
+    end
+
+    # Calcular la prima de riesgo sin guardarla
+    #
+    # Prima = [(S ÷ 365) + 28 × (I + D)] × (F ÷ N) + 0.005 (LSS art. 72): S son los días subsidiados, I la suma de incapacidades permanentes entre 100, D las defunciones, F el factor 2.3 (2.2 con el sistema de seguridad acreditado) y N los días cotizados entre 365. Luego aplica los límites del art. 74. Lo que no mande sale de los casos, de los recibos timbrados y de la prima registrada. No guarda nada, y también sirve antes de que termine el año.
+    #
+    # POST /v1/risk_premiums/preview
+    # https://fiscalisto.com/docs/api/referencia/nomina/preview-risk-premium
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :year (obligatorio) El año que se revisa, de enero a diciembre.
+    # @option params [Array] :employer_registrations (obligatorio) El registro patronal.
+    # @option params [String] :method siniestralidad (por omisión: la fórmula del art.
+    # @option params [Integer] :risk_class Con media: la clase de riesgo de su actividad, de 1 (clase I) a 5 (clase V).
+    # @option params [Boolean] :accredited_safety_system true si la STPS acreditó su sistema de administración y seguridad en el trabajo: el factor de prima es 2.2 en…
+    # @option params [Integer] :subsidized_days Días subsidiados del año.
+    # @option params [Numeric] :permanent_disability_percent Suma de las incapacidades permanentes del año, en por ciento: 15 es 15%, y dos de 60% suman 120.
+    # @option params [Integer] :deaths Defunciones del año por riesgos de trabajo.
+    # @option params [Numeric] :insured_days Días cotizados en el año por todos los trabajadores, como los da el SUA.
+    # @option params [Numeric] :previous_premium La prima que paga hasta febrero, como fracción: 0.0054355 es 0.54355%.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def preview(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/risk_premiums/preview", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Guardar la prima de riesgo del año
+    #
+    # Calcula como POST /v1/risk_premiums/preview y la guarda desde el 1 de enero del año siguiente. Queda como la prima de sus registros patronales: las cuotas de marzo en adelante se calculan con ella, y las de enero y febrero, con la anterior. Guardar otra vez el mismo año la reemplaza completa: mande también lo que ya había escrito, como insured_days o filed_on. Si ya hay una de un año posterior, contesta parameter_invalid en year. Fiscalisto no la presenta al IMSS: preséntela en IDSE o SUA en febrero y anote filed_on y folio.
+    #
+    # POST /v1/risk_premiums
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-risk-premium
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :year (obligatorio) El año que se revisa, de enero a diciembre.
+    # @option params [Array] :employer_registrations (obligatorio) El registro patronal.
+    # @option params [String] :method siniestralidad (por omisión: la fórmula del art.
+    # @option params [Integer] :risk_class Con media: la clase de riesgo de su actividad, de 1 (clase I) a 5 (clase V).
+    # @option params [Boolean] :accredited_safety_system true si la STPS acreditó su sistema de administración y seguridad en el trabajo: el factor de prima es 2.2 en…
+    # @option params [Integer] :subsidized_days Días subsidiados del año.
+    # @option params [Numeric] :permanent_disability_percent Suma de las incapacidades permanentes del año, en por ciento: 15 es 15%, y dos de 60% suman 120.
+    # @option params [Integer] :deaths Defunciones del año por riesgos de trabajo.
+    # @option params [Numeric] :insured_days Días cotizados en el año por todos los trabajadores, como los da el SUA.
+    # @option params [Numeric] :previous_premium La prima que paga hasta febrero, como fracción: 0.0054355 es 0.54355%.
+    # @option params [String] :filed_on El día en que presentó la determinación al IMSS, en IDSE o SUA.
+    # @option params [String] :folio El folio del acuse del IMSS.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/risk_premiums", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar primas de riesgo
+    #
+    # Las determinaciones guardadas del emisor, la del año más reciente primero.
+    #
+    # GET /v1/risk_premiums
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-risk-premiums
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [Integer] :year Solo las de este año.
+    # @option params [String] :employer_registration Solo las de este registro patronal.
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/risk_premiums", params, opts, kw)
+    end
+
+    # Ver una prima de riesgo
+    #
+    # Una determinación con las cifras con que se calculó.
+    #
+    # GET /v1/risk_premiums/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-risk-premium
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/risk_premiums/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Quitar una prima de riesgo
+    #
+    # Solo la más reciente de sus registros. Regresan a previous_premium, salvo que después les haya registrado otra. Las cuotas que ya registró no cambian.
+    #
+    # DELETE /v1/risk_premiums/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/delete-risk-premium
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/risk_premiums/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Nómina: fiscalisto.standing_jobs.
+  class StandingJobsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Revisar un puesto (Ley Silla)
+    #
+    # Guarda la revisión de un puesto con las disposiciones de la STPS sobre el trabajo de pie (DOF 3 de diciembre de 2026), como «Nómina › Ley Silla › Revisar puesto» en la app: las respuestas del anexo único, dónde está el asiento, la jornada con sus descansos y lo que ya hizo. Cada puesto se revisa una vez para todas las sucursales, y aparte en la sucursal que lo necesite. Los descansos se guardan como los mande; pruébelos antes con POST /v1/standing_jobs/preview.
+    #
+    # POST /v1/standing_jobs
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-standing-job
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :position (obligatorio) El puesto, como en los empleados.
+    # @option params [String] :branch La sucursal (brn_…), si ahí el puesto se revisa aparte.
+    # @option params [Boolean] :works_standing Primera pregunta del anexo único: si quienes tienen el puesto trabajan de pie.
+    # @option params [Boolean] :can_sit Segunda pregunta: si pueden hacer sus actividades sentados.
+    # @option params [Boolean] :seat_at_post Con can_sit true: si hay espacio en su puesto de trabajo para un asiento o silla con respaldo.
+    # @option params [Boolean] :seat_nearby Si no pueden sentarse o no hay espacio en el puesto: si lo hay cerca.
+    # @option params [Boolean] :group true si es un grupo que trabaja de pie permanentemente en un área común: descansa por turnos (quinta, fr.
+    # @option params [String] :seat_place Dónde está el asiento o silla con respaldo, en sus palabras.
+    # @option params [Hash] :workday La jornada.
+    # @option params [Array] :breaks Los descansos de la jornada, hasta 24.
+    # @option params [String] :agreed_on El día en que acordó con las personas trabajadoras el lugar y los descansos (anexo único), o null.
+    # @option params [String] :informed_on El día en que les informó los riesgos y las medidas de prevención (quinta, fr.
+    # @option params [Boolean] :signaled true si el área de los asientos está señalizada (quinta, fr.
+    # @option params [Boolean] :in_work_rules true si las medidas ya están en el Reglamento Interior de Trabajo (quinta, fr.
+    # @option params [Boolean] :in_safety_diagnosis true si ya están en el diagnóstico de la NOM-030-STPS-2009 (quinta, fr.
+    # @option params [String] :note Las características del puesto: espacio, tipo de piso, tiempo de pie, calzado (quinta, fr.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/standing_jobs", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar puestos revisados (Ley Silla)
+    #
+    # Los puestos revisados del emisor, por nombre, con su resultado, sus descansos, cuántos empleados activos los tienen y qué falta en missing.
+    #
+    # GET /v1/standing_jobs
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-standing-jobs
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/standing_jobs", params, opts, kw)
+    end
+
+    # Ver los puestos sin revisar (Ley Silla)
+    #
+    # Los puestos de los empleados activos del emisor que ninguna revisión cubre, con cuántas personas los tienen, y cuántos empleados no tienen puesto en su expediente.
+    #
+    # GET /v1/standing_jobs/positions
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-standing-job-positions
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def positions(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/standing_jobs/positions", params, opts, kw, send: :query)
+    end
+
+    # Probar las respuestas y los descansos sin guardar (Ley Silla)
+    #
+    # Con las respuestas dice el resultado del anexo único, o en next_question la pregunta que sigue, y las obligaciones con su fundamento. Si el puesto necesita descansos y manda workday, los propone: los menos posibles para que nadie pase más de interval_minutes de pie. Si manda breaks, los revisa: break_problems dice qué tramo pasa de 150 minutos o qué descanso dura menos de 10 (quinta, fr. III).
+    #
+    # POST /v1/standing_jobs/preview
+    # https://fiscalisto.com/docs/api/referencia/nomina/preview-standing-job
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Boolean] :works_standing Primera pregunta del anexo único: si quienes tienen el puesto trabajan de pie.
+    # @option params [Boolean] :can_sit Segunda pregunta: si pueden hacer sus actividades sentados.
+    # @option params [Boolean] :seat_at_post Con can_sit true: si hay espacio en su puesto de trabajo para un asiento o silla con respaldo.
+    # @option params [Boolean] :seat_nearby Si no pueden sentarse o no hay espacio en el puesto: si lo hay cerca.
+    # @option params [Boolean] :group true si es un grupo que trabaja de pie permanentemente en un área común: descansa por turnos (quinta, fr.
+    # @option params [Hash] :workday La jornada.
+    # @option params [Array] :breaks Los descansos que quiere revisar.
+    # @option params [Integer] :interval_minutes Para proponerlos: cuántos minutos de pie a lo más, de 15 a 150 (el máximo de la quinta, fr.
+    # @option params [Integer] :break_minutes Para proponerlos: cuánto dura cada uno, de 10 (el mínimo de la quinta, fr.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def preview(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/standing_jobs/preview", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver un puesto revisado (Ley Silla)
+    #
+    # Un puesto con sus respuestas, su resultado, sus descansos y lo que falta.
+    #
+    # GET /v1/standing_jobs/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-standing-job
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/standing_jobs/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Cambiar un puesto revisado (Ley Silla)
+    #
+    # Cambia lo que mande; lo demás queda. workday y breaks se reemplazan completos. Si cambia una respuesta, se quitan las que ya no siguen en el diagrama del anexo único.
+    #
+    # POST /v1/standing_jobs/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-standing-job
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :position El puesto, como en los empleados.
+    # @option params [String] :branch La sucursal (brn_…), si ahí el puesto se revisa aparte.
+    # @option params [Boolean] :works_standing Primera pregunta del anexo único: si quienes tienen el puesto trabajan de pie.
+    # @option params [Boolean] :can_sit Segunda pregunta: si pueden hacer sus actividades sentados.
+    # @option params [Boolean] :seat_at_post Con can_sit true: si hay espacio en su puesto de trabajo para un asiento o silla con respaldo.
+    # @option params [Boolean] :seat_nearby Si no pueden sentarse o no hay espacio en el puesto: si lo hay cerca.
+    # @option params [Boolean] :group true si es un grupo que trabaja de pie permanentemente en un área común: descansa por turnos (quinta, fr.
+    # @option params [String] :seat_place Dónde está el asiento o silla con respaldo, en sus palabras.
+    # @option params [Hash] :workday La jornada.
+    # @option params [Array] :breaks Los descansos de la jornada, hasta 24.
+    # @option params [String] :agreed_on El día en que acordó con las personas trabajadoras el lugar y los descansos (anexo único), o null.
+    # @option params [String] :informed_on El día en que les informó los riesgos y las medidas de prevención (quinta, fr.
+    # @option params [Boolean] :signaled true si el área de los asientos está señalizada (quinta, fr.
+    # @option params [Boolean] :in_work_rules true si las medidas ya están en el Reglamento Interior de Trabajo (quinta, fr.
+    # @option params [Boolean] :in_safety_diagnosis true si ya están en el diagnóstico de la NOM-030-STPS-2009 (quinta, fr.
+    # @option params [String] :note Las características del puesto: espacio, tipo de piso, tiempo de pie, calzado (quinta, fr.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/standing_jobs/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar la revisión de un puesto (Ley Silla)
+    #
+    # Borra la revisión. Los empleados y su puesto no cambian.
+    #
+    # DELETE /v1/standing_jobs/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/delete-standing-job
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/standing_jobs/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Nómina: fiscalisto.employee_documents.
+  class EmployeeDocumentsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Preparar un documento de un empleado
+    #
+    # Hace un borrador, como «Nómina › Documentos › Nuevo documento» en la app: un contrato, un anexo, un aviso, un convenio. Parte de text o de un texto guardado en template, y sus campos toman los datos de la nómina. missing_fields dice los que faltan. El empleado no lo ve hasta que lo envíe. Por la API nadie firma: cada parte lo hace en su propia sesión.
+    #
+    # POST /v1/employee_documents
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-employee-document
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :employee (obligatorio) El empleado (emp_…).
+    # @option params [String] :kind (obligatorio) Qué documento es.
+    # @option params [String] :title El título del documento.
+    # @option params [String] :text El texto, en Markdown sencillo: títulos con «## », listas con «- » o «1.
+    # @option params [String] :representative El nombre completo de quien firma por la empresa.
+    # @option params [Array] :signers Quién firma, solo en aviso y otro: employee, employer o los dos (por omisión).
+    # @option params [String] :dated_on Cuándo se firma o se expide (AAAA-MM-DD).
+    # @option params [String] :expires_on Hasta cuándo vale (AAAA-MM-DD), o null.
+    # @option params [String] :note Una nota para su equipo.
+    # @option params [String] :template Un texto guardado (edt_…) para empezar, en lugar de text.
+    # @option params [String] :replaces El documento (edo_…) del mismo empleado que este reemplaza.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar documentos de los empleados
+    #
+    # Los documentos y archivos del expediente, los más recientes primero y sin su texto: para leerlo, pida cada uno.
+    #
+    # GET /v1/employee_documents
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-employee-documents
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :employee Solo los de este empleado (emp_…).
+    # @option params [String] :status draft (borrador), sent (falta una firma), signed (firmado por todos), paper (firmado en papel), file (archivo…
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/employee_documents", params, opts, kw)
+    end
+
+    # Subir un archivo al expediente
+    #
+    # Guarda un archivo del empleado, como su identificación, o un documento que ya se firmó en papel. Uno en papel queda con el estado paper, nunca como firmado en Fiscalisto.
+    #
+    # POST /v1/employee_documents/upload
+    # https://fiscalisto.com/docs/api/referencia/nomina/upload-employee-document
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :employee (obligatorio) El empleado (emp_…).
+    # @option params [String] :kind (obligatorio) Qué es.
+    # @option params [String] :file (obligatorio) El archivo en base64: PDF, imagen, Word o Excel.
+    # @option params [String] :file_name (obligatorio) El nombre del archivo con su extensión, por ejemplo contrato.pdf.
+    # @option params [String] :title El título del documento.
+    # @option params [String] :dated_on Cuándo se firma o se expide (AAAA-MM-DD), o null.
+    # @option params [String] :expires_on Hasta cuándo vale (AAAA-MM-DD), o null.
+    # @option params [String] :note Una nota para su equipo.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def upload(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents/upload", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver qué archivos faltan de cada empleado
+    #
+    # Los archivos que pide a todos y, por empleado, cuáles faltan, el estado de su contrato y cuántos documentos esperan una firma.
+    #
+    # GET /v1/employee_documents/required_files
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-required-files
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_required_files(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/employee_documents/required_files", params, opts, kw, send: :query)
+    end
+
+    # Elegir qué archivos pide a los empleados
+    #
+    # Reemplaza la lista de archivos que pide a todos los empleados del emisor. Los que ya tiene no se borran.
+    #
+    # POST /v1/employee_documents/required_files
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-employee-required-files
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Array] :kinds (obligatorio) Los archivos que pide a cada empleado.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_required_files(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents/required_files", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver un documento de un empleado
+    #
+    # El documento con su texto, quién lo firmó y cuándo. Mientras es borrador, el texto lleva los datos de hoy.
+    #
+    # GET /v1/employee_documents/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-document
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/employee_documents/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Cambiar un borrador
+    #
+    # Cambia lo que mande; lo demás queda. Solo mientras es borrador: lo enviado no cambia. Para corregirlo, retírelo y haga otro con replaces.
+    #
+    # POST /v1/employee_documents/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-employee-document
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :kind Qué documento es.
+    # @option params [String] :title El título del documento.
+    # @option params [String] :text El texto, en Markdown sencillo: títulos con «## », listas con «- » o «1.
+    # @option params [String] :representative El nombre completo de quien firma por la empresa.
+    # @option params [Array] :signers Quién firma, solo en aviso y otro: employee, employer o los dos (por omisión).
+    # @option params [String] :dated_on Cuándo se firma o se expide (AAAA-MM-DD).
+    # @option params [String] :expires_on Hasta cuándo vale (AAAA-MM-DD), o null.
+    # @option params [String] :note Una nota para su equipo.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un borrador o un archivo
+    #
+    # Borra un borrador o un archivo del expediente. Lo que se envió, o se firmó en papel, se retira en lugar de borrarse.
+    #
+    # DELETE /v1/employee_documents/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/delete-employee-document
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/employee_documents/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Enviar un documento a firmar
+    #
+    # Fija el texto y lo manda a «Mi nómina», donde el empleado lo lee y lo firma. Mande el content_hash del borrador que revisó: si cambió, no se envía. No se envía con datos por llenar ni sin el nombre de quien firma por la empresa.
+    #
+    # POST /v1/employee_documents/{id}/send
+    # https://fiscalisto.com/docs/api/referencia/nomina/send-employee-document
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :content_hash (obligatorio) El content_hash del borrador que revisó.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def send(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents/#{Core.path(id)}/send", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Retirar un documento
+    #
+    # Retira un documento al que le falta una firma, o uno en papel, con su motivo. Ya no se puede firmar y queda en la historia. Uno firmado por todos no se retira: haga otro que lo reemplace.
+    #
+    # POST /v1/employee_documents/{id}/withdraw
+    # https://fiscalisto.com/docs/api/referencia/nomina/withdraw-employee-document
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :reason (obligatorio) Por qué se retira.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def withdraw(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_documents/#{Core.path(id)}/withdraw", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Descargar un documento
+    #
+    # El PDF con las firmas y la huella del texto, el mismo que descarga el empleado. De un archivo subido, ese archivo.
+    #
+    # GET /v1/employee_documents/{id}/file
+    # https://fiscalisto.com/docs/api/referencia/nomina/download-employee-document
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] el texto
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def download(id, opts = nil, **kw)
+      @client.call("GET", "/v1/employee_documents/#{Core.path(id)}/file", nil, opts, kw, result: :text)
+    end
+  end
+
+  # Nómina: fiscalisto.employee_document_templates.
+  class EmployeeDocumentTemplatesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Guardar un texto para documentos
+    #
+    # Guarda un texto de su empresa para hacer documentos con él. Sus campos, como {{empleado}}, se llenan con los datos de cada empleado.
+    #
+    # POST /v1/employee_document_templates
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-employee-document-template
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :kind (obligatorio) Para qué documento es.
+    # @option params [String] :name (obligatorio) Cómo se llama en su lista de textos.
+    # @option params [String] :text (obligatorio) El texto, en Markdown sencillo: títulos con «## », listas con «- » o «1.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_document_templates", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar los textos para documentos
+    #
+    # Los textos que guardó para hacer documentos, por nombre.
+    #
+    # GET /v1/employee_document_templates
+    # https://fiscalisto.com/docs/api/referencia/nomina/list-employee-document-templates
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/employee_document_templates", params, opts, kw)
+    end
+
+    # Ver un texto para documentos
+    #
+    # Un texto con sus campos entre llaves.
+    #
+    # GET /v1/employee_document_templates/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-document-template
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/employee_document_templates/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Cambiar un texto para documentos
+    #
+    # Cambia lo que mande. Los documentos ya hechos con él quedan como están.
+    #
+    # POST /v1/employee_document_templates/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/update-employee-document-template
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :kind Para qué documento es.
+    # @option params [String] :name Cómo se llama en su lista de textos.
+    # @option params [String] :text El texto, en Markdown sencillo: títulos con «## », listas con «- » o «1.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_document_templates/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un texto para documentos
+    #
+    # Lo quita de la lista. Los documentos hechos con él quedan como están.
+    #
+    # DELETE /v1/employee_document_templates/{id}
+    # https://fiscalisto.com/docs/api/referencia/nomina/delete-employee-document-template
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/employee_document_templates/#{Core.path(id)}", nil, opts, kw)
     end
   end
 
@@ -18887,6 +19747,31 @@ module Fiscalisto
     # Nómina.
     def repse_returns
       @repse_returns ||= RepseReturnsResource.new(self)
+    end
+
+    # Nómina.
+    def risk_cases
+      @risk_cases ||= RiskCasesResource.new(self)
+    end
+
+    # Nómina.
+    def risk_premiums
+      @risk_premiums ||= RiskPremiumsResource.new(self)
+    end
+
+    # Nómina.
+    def standing_jobs
+      @standing_jobs ||= StandingJobsResource.new(self)
+    end
+
+    # Nómina.
+    def employee_documents
+      @employee_documents ||= EmployeeDocumentsResource.new(self)
+    end
+
+    # Nómina.
+    def employee_document_templates
+      @employee_document_templates ||= EmployeeDocumentTemplatesResource.new(self)
     end
 
     # Nómina.
