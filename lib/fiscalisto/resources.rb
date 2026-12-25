@@ -2750,6 +2750,8 @@ module Fiscalisto
     # @option params [Numeric] :pantry_vouchers Vales de despensa al mes (percepción 029), por los días pagados de cada recibo ordinario: exentos como previs…
     # @option params [Numeric] :savings_fund_rate Fondo de ahorro: fracción del sueldo de cada recibo que aporta la empresa y el trabajador por igual, hasta 0.…
     # @option params [String] :contract_type Tipo de contrato (TipoContrato), c_TipoContrato.
+    # @option params [String] :contract_end_date Día en que termina un contrato con fin (contract_type 02 a 06), en formato AAAA-MM-DD.
+    # @option params [Boolean] :manual_work true si desempeña un trabajo material: su salario se paga al menos cada semana (LFT art.
     # @option params [String] :workday_type Tipo de jornada (TipoJornada), c_TipoJornada.
     # @option params [String] :periodicity Periodicidad del pago (PeriodicidadPago): 02 semanal, 03 catorcenal, 04 quincenal (por omisión), 05 mensual.
     # @option params [String] :risk_class Clase de riesgo del puesto ante el IMSS (RiesgoPuesto), 1 a 5.
@@ -2885,6 +2887,8 @@ module Fiscalisto
     # @option params [Numeric] :pantry_vouchers Vales de despensa al mes (percepción 029), por los días pagados de cada recibo ordinario: exentos como previs…
     # @option params [Numeric] :savings_fund_rate Fondo de ahorro: fracción del sueldo de cada recibo que aporta la empresa y el trabajador por igual, hasta 0.…
     # @option params [String] :contract_type Tipo de contrato (TipoContrato), c_TipoContrato.
+    # @option params [String] :contract_end_date Día en que termina un contrato con fin (contract_type 02 a 06), en formato AAAA-MM-DD.
+    # @option params [Boolean] :manual_work true si desempeña un trabajo material: su salario se paga al menos cada semana (LFT art.
     # @option params [String] :workday_type Tipo de jornada (TipoJornada), c_TipoJornada.
     # @option params [String] :periodicity Periodicidad del pago (PeriodicidadPago): 02 semanal, 03 catorcenal, 04 quincenal (por omisión), 05 mensual.
     # @option params [String] :risk_class Clase de riesgo del puesto ante el IMSS (RiesgoPuesto), 1 a 5.
