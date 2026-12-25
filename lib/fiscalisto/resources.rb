@@ -8935,6 +8935,951 @@ module Fiscalisto
     end
   end
 
+  # Cumplimiento SAT: fiscalisto.company_file.
+  class CompanyFileResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Ver el expediente de la empresa
+    #
+    # Como Expediente de la empresa: los datos de la sociedad, sus socios y capital social, quiénes son sus beneficiarios controladores hoy y por qué (CFF 32-B Ter y regla 2.8.1.20 de la RMF), qué datos les faltan y sus pendientes, cada uno con su fecha y su artículo. started es false mientras no se ha capturado nada: empiece con POST /v1/company_file/start.
+    #
+    # GET /v1/company_file
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-file
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_file", params, opts, kw, send: :query)
+    end
+
+    # Actualizar los datos de la sociedad
+    #
+    # Cambia solo lo que manda: tipo, escritura, folio mercantil, administración, series de acciones, días de convocatoria de sus estatutos o su procedimiento para identificar a los beneficiarios controladores. share_classes reemplaza la lista.
+    #
+    # POST /v1/company_file
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-company-file
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type Tipo de sociedad: sa, sapi, srl, sas, sc, ac, cooperative u other.
+    # @option params [Boolean] :variable_capital true si es de capital variable (de C.V.).
+    # @option params [String] :incorporated_on La fecha de la escritura constitutiva.
+    # @option params [String] :deed Número de escritura, notario y fecha, como quiera que salgan.
+    # @option params [String] :registry Folio mercantil electrónico.
+    # @option params [String] :administration sole (administrador único o gerente) o board (consejo).
+    # @option params [Array] :share_classes Las series de acciones: reemplaza la lista.
+    # @option params [String] :share_custody Dónde se guardan los títulos (regla 2.8.1.22, fracción XVII).
+    # @option params [Integer] :notice_days Días antes de la asamblea que piden sus estatutos para convocar; null: los de la ley.
+    # @option params [Boolean] :written_resolutions true si sus estatutos permiten resoluciones unánimes fuera de asamblea (LGSM 178).
+    # @option params [String] :procedure Cómo identifica la empresa a sus beneficiarios controladores (regla 2.8.1.21); null: el modelo de Fiscalisto.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_file", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Iniciar el expediente
+    #
+    # Como «Iniciar expediente»: guarda de una vez el tipo de sociedad, la constitución, los socios con lo que tienen desde entonces y quién la administra. Solo cuando el expediente está vacío; después, use /v1/legal_parties y /v1/share_movements. En una sociedad por acciones dé shares y nominal_value; en las demás, amount.
+    #
+    # POST /v1/company_file/start
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/start-company-file
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type (obligatorio) Tipo de sociedad: sa, sapi, srl, sas, sc, ac, cooperative u other.
+    # @option params [Boolean] :variable_capital true si es de capital variable (de C.V.).
+    # @option params [String] :incorporated_on (obligatorio) La fecha de la escritura constitutiva.
+    # @option params [String] :administration sole (administrador único o gerente) o board (consejo).
+    # @option params [Numeric] :nominal_value Lo que vale cada acción, en pesos, en una sociedad por acciones.
+    # @option params [Array] :people (obligatorio) Los socios desde la constitución y quien la administra.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def start(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_file/start", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Confirmar los beneficiarios controladores
+    #
+    # Como «Confirmar»: deja constancia de quiénes son hoy, con sus datos como están, como parte de la contabilidad (CFF 32-B Ter y 32-B Quinquies). Si algo cambia después, changed_on dice desde cuándo: hay 15 días naturales para actualizarlos. No manda nada al SAT.
+    #
+    # POST /v1/company_file/confirm
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/confirm-beneficial-owners
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def confirm(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_file/confirm", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Descargar los beneficiarios controladores
+    #
+    # El PDF que pide el SAT: cada beneficiario controlador con los datos de la regla 2.8.1.22, su cadena y el procedimiento con que se identificó. Con confirmation, como estaba ese día. Queda en la bitácora.
+    #
+    # GET /v1/company_file/beneficial_owners/pdf
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-beneficial-owners-pdf
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :confirmation Una confirmación (ofc_…) de confirmations.
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] los bytes (binario)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def beneficial_owners_pdf(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_file/beneficial_owners/pdf", params, opts, kw, send: :query, result: :bytes)
+    end
+
+    # Descargar el libro de socios
+    #
+    # El PDF del registro de acciones o libro de socios (LGSM 73 y 128) y del libro de variaciones de capital (LGSM 219). Queda en la bitácora.
+    #
+    # GET /v1/company_file/share_registry/pdf
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-share-registry-pdf
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] los bytes (binario)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def share_registry_pdf(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_file/share_registry/pdf", params, opts, kw, send: :query, result: :bytes)
+    end
+
+    # Descargar el expediente completo
+    #
+    # Un ZIP con los PDF, las actas, los contratos y los documentos que se subieron en la app. Queda en la bitácora.
+    #
+    # GET /v1/company_file/download
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/download-company-file
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] los bytes (binario)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def download(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_file/download", params, opts, kw, send: :query, result: :bytes)
+    end
+
+    # Marcar un aviso como presentado
+    #
+    # Como «Ya lo presenté»: el pendiente deja de pedirse y de avisarse. Fiscalisto no presenta nada: el aviso se hace en el SAT o en la Secretaría de Economía.
+    #
+    # POST /v1/company_file/filings
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-company-filing
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :key (obligatorio) La key del pendiente, como viene en duties de GET /v1/company_file (los de files: true).
+    # @option params [String] :filed_on Cuándo se presentó.
+    # @option params [String] :receipt El folio del acuse.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_filing(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_file/filings", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Volver a poner pendiente un aviso
+    #
+    # Quita la marca de presentado; {id} es su key, como viene en filings.
+    #
+    # DELETE /v1/company_file/filings/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-company-filing
+    #
+    # @param id [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete_filing(id, params = nil, opts = nil, **kw)
+      @client.call("DELETE", "/v1/company_file/filings/#{Core.path(id)}", params, opts, kw, send: :query)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.legal_reserve.
+  class LegalReserveResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Ver la reserva legal
+    #
+    # Cuánto debe separar la asamblea de la utilidad de un ejercicio para la reserva legal: 5% cada año hasta juntar la quinta parte del capital social (LGSM 20), con lo que dicen sus pólizas, y si las pérdidas impiden repartir dividendos (LGSM 18). Es un cálculo: no crea la póliza.
+    #
+    # GET /v1/legal_reserve
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-legal-reserve
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :year El ejercicio.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/legal_reserve", params, opts, kw, send: :query)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.legal_parties.
+  class LegalPartiesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Agregar una persona al expediente
+    #
+    # Un socio, beneficiario controlador, administrador o empresa de la cadena, con lo que pide la regla 2.8.1.22 de la RMF. Mande lo que tenga: GET /v1/company_file dice qué falta. Lo que tiene de la empresa va en /v1/share_movements, y quién está detrás de una empresa, en /v1/ownership_links.
+    #
+    # POST /v1/legal_parties
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-legal-party
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type individual, company o trust (fideicomiso).
+    # @option params [String] :name (obligatorio) Nombre completo, razón social o número de fideicomiso.
+    # @option params [String] :tax_id Su RFC, si tiene.
+    # @option params [String] :alias Alias, si usa uno.
+    # @option params [String] :birth_date Fecha de nacimiento.
+    # @option params [String] :death_date Fecha de fallecimiento.
+    # @option params [String] :sex female, male u other, como en su identificación.
+    # @option params [String] :birth_country País de nacimiento, en clave de tres letras (MEX, USA).
+    # @option params [Array] :nationalities Todas sus nacionalidades, en clave de tres letras.
+    # @option params [String] :curp CURP o su equivalente en otro país.
+    # @option params [String] :tax_residence_country País donde es residente para efectos fiscales.
+    # @option params [String] :id_type Qué identificación oficial es (INE, pasaporte…).
+    # @option params [String] :id_number El número de la identificación.
+    # @option params [String] :foreign_tax_id Su número de identificación fiscal, si es de otro país y no tiene RFC.
+    # @option params [String] :marital_status single, married, domestic_partnership (concubinato), divorced o widowed.
+    # @option params [String] :partner_name Nombre del cónyuge o concubino.
+    # @option params [String] :partner_tax_id RFC del cónyuge o concubino.
+    # @option params [String] :property_regime Régimen del matrimonio: community_property (sociedad conyugal), separate_property (separación de bienes) u ot…
+    # @option params [String] :email Su correo.
+    # @option params [String] :phone Su teléfono.
+    # @option params [String] :home_address Domicilio particular.
+    # @option params [String] :tax_address Domicilio fiscal.
+    # @option params [String] :relationship Su relación con la empresa o el carácter con el que actúa.
+    # @option params [String] :share_custody Dónde están depositadas sus acciones, si no las guarda la empresa.
+    # @option params [String] :incorporation_country País donde se constituyó, si es una empresa o fideicomiso.
+    # @option params [String] :representative Quién la representa, si es una empresa o fideicomiso.
+    # @option params [String] :chain_end_reason Por qué no hay personas físicas detrás de esta empresa (cotiza en bolsa, es del gobierno…): con esto la caden…
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/legal_parties", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar personas del expediente
+    #
+    # Socios, beneficiarios controladores, administradores y las empresas o fideicomisos de la cadena. Una página.
+    #
+    # GET /v1/legal_parties
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-legal-parties
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/legal_parties", params, opts, kw, send: :query)
+    end
+
+    # Ver una persona del expediente
+    #
+    # Una persona, empresa o fideicomiso con sus datos.
+    #
+    # GET /v1/legal_parties/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-legal-party
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/legal_parties/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Actualizar una persona del expediente
+    #
+    # Cambia solo lo que manda; null borra el dato.
+    #
+    # POST /v1/legal_parties/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-legal-party
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :name Nombre completo, razón social o número de fideicomiso.
+    # @option params [String] :tax_id Su RFC, si tiene.
+    # @option params [String] :alias Alias, si usa uno.
+    # @option params [String] :birth_date Fecha de nacimiento.
+    # @option params [String] :death_date Fecha de fallecimiento.
+    # @option params [String] :sex female, male u other, como en su identificación.
+    # @option params [String] :birth_country País de nacimiento, en clave de tres letras (MEX, USA).
+    # @option params [Array] :nationalities Todas sus nacionalidades, en clave de tres letras.
+    # @option params [String] :curp CURP o su equivalente en otro país.
+    # @option params [String] :tax_residence_country País donde es residente para efectos fiscales.
+    # @option params [String] :id_type Qué identificación oficial es (INE, pasaporte…).
+    # @option params [String] :id_number El número de la identificación.
+    # @option params [String] :foreign_tax_id Su número de identificación fiscal, si es de otro país y no tiene RFC.
+    # @option params [String] :marital_status single, married, domestic_partnership (concubinato), divorced o widowed.
+    # @option params [String] :partner_name Nombre del cónyuge o concubino.
+    # @option params [String] :partner_tax_id RFC del cónyuge o concubino.
+    # @option params [String] :property_regime Régimen del matrimonio: community_property (sociedad conyugal), separate_property (separación de bienes) u ot…
+    # @option params [String] :email Su correo.
+    # @option params [String] :phone Su teléfono.
+    # @option params [String] :home_address Domicilio particular.
+    # @option params [String] :tax_address Domicilio fiscal.
+    # @option params [String] :relationship Su relación con la empresa o el carácter con el que actúa.
+    # @option params [String] :share_custody Dónde están depositadas sus acciones, si no las guarda la empresa.
+    # @option params [String] :incorporation_country País donde se constituyó, si es una empresa o fideicomiso.
+    # @option params [String] :representative Quién la representa, si es una empresa o fideicomiso.
+    # @option params [String] :chain_end_reason Por qué no hay personas físicas detrás de esta empresa (cotiza en bolsa, es del gobierno…): con esto la caden…
+    # @option params [String] :type individual, company o trust (fideicomiso).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/legal_parties/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Quitar una persona del expediente
+    #
+    # Solo si se agregó por error: una persona con movimientos, participaciones, cargos o préstamos no se puede quitar. Si dejó de ser socia, registre la transmisión.
+    #
+    # DELETE /v1/legal_parties/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-legal-party
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/legal_parties/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.share_movements.
+  class ShareMovementsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Registrar un movimiento de capital
+    #
+    # Una constitución, aumento, disminución, transmisión de acciones o partes sociales, o el pago de acciones suscritas. Un cambio de socios trae avisos (al RFC en 30 días hábiles, a la Secretaría de Economía): vea duties en GET /v1/company_file.
+    #
+    # POST /v1/share_movements
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-share-movement
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type (obligatorio) incorporation (constitución), increase (aumento), reduction (disminución), transfer (venta, donación o herenc…
+    # @option params [String] :date (obligatorio) Cuándo fue.
+    # @option params [String] :from_party Quién transmite o reduce (lgp_…), en transfer y reduction.
+    # @option params [String] :to_party Quién recibe (lgp_…), en incorporation, increase y transfer; quién paga, en payment.
+    # @option params [String] :share_class La serie; vacía si solo hay una.
+    # @option params [Integer] :shares Cuántas acciones.
+    # @option params [Numeric] :amount Capital en pesos, si son partes sociales o acciones sin valor nominal.
+    # @option params [Numeric] :paid_amount Cuánto se ha pagado, si no se pagó todo; null: todo.
+    # @option params [String] :meeting La asamblea que lo aprobó (cmt_…).
+    # @option params [String] :note Una nota suya.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/share_movements", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar movimientos de capital
+    #
+    # Todos los movimientos del capital social, del más antiguo al más reciente: de ellos salen los socios, sus porcentajes y los libros. Una página.
+    #
+    # GET /v1/share_movements
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-share-movements
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/share_movements", params, opts, kw, send: :query)
+    end
+
+    # Ver un movimiento de capital
+    #
+    # Un movimiento del capital social.
+    #
+    # GET /v1/share_movements/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-share-movement
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/share_movements/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Corregir un movimiento de capital
+    #
+    # Cambia solo lo que manda. No se guarda si después alguien quedaría con menos acciones de las que transmitió.
+    #
+    # POST /v1/share_movements/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-share-movement
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :type incorporation (constitución), increase (aumento), reduction (disminución), transfer (venta, donación o herenc…
+    # @option params [String] :date Cuándo fue.
+    # @option params [String] :from_party Quién transmite o reduce (lgp_…), en transfer y reduction.
+    # @option params [String] :to_party Quién recibe (lgp_…), en incorporation, increase y transfer; quién paga, en payment.
+    # @option params [String] :share_class La serie; vacía si solo hay una.
+    # @option params [Integer] :shares Cuántas acciones.
+    # @option params [Numeric] :amount Capital en pesos, si son partes sociales o acciones sin valor nominal.
+    # @option params [Numeric] :paid_amount Cuánto se ha pagado, si no se pagó todo; null: todo.
+    # @option params [String] :meeting La asamblea que lo aprobó (cmt_…).
+    # @option params [String] :note Una nota suya.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/share_movements/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un movimiento de capital
+    #
+    # Solo si se capturó por error; sus documentos se conservan. No se puede si los movimientos que siguen dejan de cuadrar.
+    #
+    # DELETE /v1/share_movements/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-share-movement
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/share_movements/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.ownership_links.
+  class OwnershipLinksResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Decir quién está detrás de una empresa socia
+    #
+    # Cuánto tiene una persona (owner) de otra empresa de la cadena (owned), o el control que ejerce sin ser socia de la empresa (owned null y control). Lo que un socio tiene directamente de la empresa va en /v1/share_movements.
+    #
+    # POST /v1/ownership_links
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-ownership-link
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :owner (obligatorio) Quién tiene la participación o el control (lgp_…).
+    # @option params [String] :owned De qué empresa o fideicomiso de la cadena (lgp_…); null: de la propia empresa.
+    # @option params [Numeric] :capital_percent Qué parte del capital tiene, de 0 a 100.
+    # @option params [Numeric] :votes_percent Qué parte de los votos, solo si es distinta de la del capital.
+    # @option params [String] :control Si manda sin ser socio: decisions (puede imponer decisiones o nombrar a la mayoría de quienes administran) o…
+    # @option params [String] :starts_on Desde cuándo.
+    # @option params [String] :ends_on Hasta cuándo; null si sigue.
+    # @option params [String] :note Una nota suya.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/ownership_links", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar participaciones de la cadena
+    #
+    # Quién está detrás de cada empresa o fideicomiso socio, y quién manda sin ser socio. Una página.
+    #
+    # GET /v1/ownership_links
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-ownership-links
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/ownership_links", params, opts, kw, send: :query)
+    end
+
+    # Ver una participación
+    #
+    # Una participación o control de la cadena.
+    #
+    # GET /v1/ownership_links/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-ownership-link
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/ownership_links/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Actualizar una participación
+    #
+    # Cambia solo lo que manda. Si terminó, dé ends_on en vez de borrarla.
+    #
+    # POST /v1/ownership_links/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-ownership-link
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :owner Quién tiene la participación o el control (lgp_…).
+    # @option params [String] :owned De qué empresa o fideicomiso de la cadena (lgp_…); null: de la propia empresa.
+    # @option params [Numeric] :capital_percent Qué parte del capital tiene, de 0 a 100.
+    # @option params [Numeric] :votes_percent Qué parte de los votos, solo si es distinta de la del capital.
+    # @option params [String] :control Si manda sin ser socio: decisions (puede imponer decisiones o nombrar a la mayoría de quienes administran) o…
+    # @option params [String] :starts_on Desde cuándo.
+    # @option params [String] :ends_on Hasta cuándo; null si sigue.
+    # @option params [String] :note Una nota suya.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/ownership_links/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar una participación
+    #
+    # Solo si se capturó por error; si terminó, dé ends_on.
+    #
+    # DELETE /v1/ownership_links/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-ownership-link
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/ownership_links/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.company_roles.
+  class CompanyRolesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Registrar un cargo
+    #
+    # Administrador único o gerente, miembro del consejo, secretario, comisario o representante legal. Quien administra es el beneficiario controlador cuando no resulta nadie más (regla 2.8.1.20).
+    #
+    # POST /v1/company_roles
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-company-role
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :legal_party (obligatorio) Quién (lgp_…).
+    # @option params [String] :role (obligatorio) administrator (administrador único o gerente), director (miembro del consejo), secretary, examiner (comisario…
+    # @option params [String] :starts_on Desde cuándo.
+    # @option params [String] :ends_on Hasta cuándo; null si sigue.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_roles", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar cargos
+    #
+    # Quién administra, vigila y representa a la empresa, con sus fechas. Una página.
+    #
+    # GET /v1/company_roles
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-company-roles
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_roles", params, opts, kw, send: :query)
+    end
+
+    # Ver un cargo
+    #
+    # Un cargo en la empresa.
+    #
+    # GET /v1/company_roles/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-role
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/company_roles/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Actualizar un cargo
+    #
+    # Cambia solo lo que manda. Cuando termina, dé ends_on.
+    #
+    # POST /v1/company_roles/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-company-role
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :legal_party Quién (lgp_…).
+    # @option params [String] :role administrator (administrador único o gerente), director (miembro del consejo), secretary, examiner (comisario…
+    # @option params [String] :starts_on Desde cuándo.
+    # @option params [String] :ends_on Hasta cuándo; null si sigue.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_roles/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un cargo
+    #
+    # Solo si se capturó por error; si terminó, dé ends_on.
+    #
+    # DELETE /v1/company_roles/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-company-role
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/company_roles/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.company_meetings.
+  class CompanyMeetingsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Convocar o registrar una asamblea
+    #
+    # Fecha, orden del día, quién asistió y qué se decidió. checks dice si la convocatoria, el quórum y los votos cumplen la ley de su tipo de sociedad (LGSM 186 a 194; 77 a 83 en una S. de R.L.; 268 a 273 en una S.A.S.) o sus estatutos.
+    #
+    # POST /v1/company_meetings
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-company-meeting
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type (obligatorio) ordinary, extraordinary o written (resolución unánime por escrito, sin asamblea).
+    # @option params [String] :status scheduled (por omisión), held (ya se celebró) o canceled.
+    # @option params [String] :date (obligatorio) El día de la asamblea.
+    # @option params [String] :time La hora, como 17:00.
+    # @option params [String] :place Dónde.
+    # @option params [Integer] :year El ejercicio cuyos resultados aprueba.
+    # @option params [String] :call 1 en primera convocatoria (por omisión), 2 en segunda.
+    # @option params [String] :noticed_on Cuándo se publicó la convocatoria; null si no hubo.
+    # @option params [Array] :agenda El orden del día: reemplaza la lista.
+    # @option params [Array] :present Los socios que asistieron: reemplaza la lista.
+    # @option params [String] :chair Quién presidió.
+    # @option params [String] :secretary Quién fue secretario.
+    # @option params [String] :deed La escritura con que se protocolizó y su inscripción.
+    # @option params [String] :notes Sus notas.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_meetings", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar asambleas
+    #
+    # Las asambleas y resoluciones por escrito, primero las más recientes. Una página, hasta 500.
+    #
+    # GET /v1/company_meetings
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-company-meetings
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_meetings", params, opts, kw, send: :query)
+    end
+
+    # Ver una asamblea
+    #
+    # Una asamblea con su revisión contra la ley.
+    #
+    # GET /v1/company_meetings/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-meeting
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/company_meetings/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Actualizar una asamblea
+    #
+    # Cambia solo lo que manda; agenda y present reemplazan la lista. Al celebrarse, mande status held con las resoluciones y quién asistió.
+    #
+    # POST /v1/company_meetings/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-company-meeting
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :type ordinary, extraordinary o written (resolución unánime por escrito, sin asamblea).
+    # @option params [String] :status scheduled (por omisión), held (ya se celebró) o canceled.
+    # @option params [String] :date El día de la asamblea.
+    # @option params [String] :time La hora, como 17:00.
+    # @option params [String] :place Dónde.
+    # @option params [Integer] :year El ejercicio cuyos resultados aprueba.
+    # @option params [String] :call 1 en primera convocatoria (por omisión), 2 en segunda.
+    # @option params [String] :noticed_on Cuándo se publicó la convocatoria; null si no hubo.
+    # @option params [Array] :agenda El orden del día: reemplaza la lista.
+    # @option params [Array] :present Los socios que asistieron: reemplaza la lista.
+    # @option params [String] :chair Quién presidió.
+    # @option params [String] :secretary Quién fue secretario.
+    # @option params [String] :deed La escritura con que se protocolizó y su inscripción.
+    # @option params [String] :notes Sus notas.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/company_meetings/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar una asamblea
+    #
+    # Solo si se capturó por error; si no se celebró, use status canceled. No se puede si aprobó movimientos de capital.
+    #
+    # DELETE /v1/company_meetings/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-company-meeting
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/company_meetings/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Descargar un documento de la asamblea
+    #
+    # Un borrador en Word de la convocatoria, la lista de asistencia o el acta, con lo capturado. Queda en la bitácora.
+    #
+    # GET /v1/company_meetings/{id}/document
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-meeting-document
+    #
+    # @param id [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :type notice (convocatoria), attendance (lista de asistencia) o minutes (acta, por omisión).
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] el texto
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def document(id, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/company_meetings/#{Core.path(id)}/document", params, opts, kw, send: :query, result: :text)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.partner_loans.
+  class PartnerLoansResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Registrar un préstamo con un socio
+    #
+    # Un préstamo de la empresa a un socio, de un socio a la empresa, o una aportación para futuros aumentos de capital. dividend dice si hoy se consideraría dividendo porque le falta un requisito de la fracción II del artículo 140 de la LISR, y cash_notice_by hasta cuándo avisar al SAT si se recibieron más de $600,000 en efectivo. Es un registro: no mueve dinero.
+    #
+    # POST /v1/partner_loans
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-partner-loan
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…), que tiene que ser persona moral.
+    # @option params [String] :type (obligatorio) to_partner (la empresa le prestó a un socio), from_partner (un socio le prestó a la empresa) o future_capital…
+    # @option params [String] :legal_party (obligatorio) El socio (lgp_…).
+    # @option params [Numeric] :amount (obligatorio) El monto, en pesos.
+    # @option params [String] :date (obligatorio) Cuándo se entregó el dinero.
+    # @option params [String] :due_on Cuándo tiene que quedar pagado.
+    # @option params [Numeric] :monthly_rate_percent Interés mensual pactado: 1.38 es 1.38% al mes.
+    # @option params [String] :schedule single (un solo pago al final, por omisión) o monthly.
+    # @option params [Boolean] :ordinary_course true si es consecuencia normal de las operaciones de la empresa (LISR 140, fracción II, inciso a).
+    # @option params [Boolean] :cash true si se entregó en efectivo.
+    # @option params [String] :purpose Para qué es.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/partner_loans", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar préstamos con socios
+    #
+    # Los préstamos entre la empresa y sus socios y las aportaciones para futuros aumentos, primero los más recientes. Una página, hasta 500.
+    #
+    # GET /v1/partner_loans
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/list-partner-loans
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/partner_loans", params, opts, kw, send: :query)
+    end
+
+    # Ver un préstamo con un socio
+    #
+    # Un préstamo con lo que falta por pagar y su revisión contra la LISR.
+    #
+    # GET /v1/partner_loans/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-partner-loan
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(id, opts = nil, **kw)
+      @client.call("GET", "/v1/partner_loans/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Corregir un préstamo
+    #
+    # Cambia solo lo que manda.
+    #
+    # POST /v1/partner_loans/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/update-partner-loan
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :type to_partner (la empresa le prestó a un socio), from_partner (un socio le prestó a la empresa) o future_capital…
+    # @option params [String] :legal_party El socio (lgp_…).
+    # @option params [Numeric] :amount El monto, en pesos.
+    # @option params [String] :date Cuándo se entregó el dinero.
+    # @option params [String] :due_on Cuándo tiene que quedar pagado.
+    # @option params [Numeric] :monthly_rate_percent Interés mensual pactado: 1.38 es 1.38% al mes.
+    # @option params [String] :schedule single (un solo pago al final, por omisión) o monthly.
+    # @option params [Boolean] :ordinary_course true si es consecuencia normal de las operaciones de la empresa (LISR 140, fracción II, inciso a).
+    # @option params [Boolean] :cash true si se entregó en efectivo.
+    # @option params [String] :purpose Para qué es.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/partner_loans/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un préstamo
+    #
+    # Solo si se capturó por error: borra también sus pagos. Sus documentos se conservan.
+    #
+    # DELETE /v1/partner_loans/{id}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-partner-loan
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/partner_loans/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Registrar un pago del préstamo
+    #
+    # Cuánto se pagó de capital y cuánto de interés. Contesta el préstamo. Es un registro: no mueve dinero.
+    #
+    # POST /v1/partner_loans/{id}/payments
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-partner-loan-payment
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :date (obligatorio) Cuándo se pagó.
+    # @option params [Numeric] :principal Cuánto fue a capital, en pesos.
+    # @option params [Numeric] :interest Cuánto fue a interés, en pesos.
+    # @option params [String] :note Una nota suya.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_payment(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/partner_loans/#{Core.path(id)}/payments", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un pago del préstamo
+    #
+    # Solo si se capturó por error. Contesta el préstamo sin ese pago.
+    #
+    # DELETE /v1/partner_loans/{id}/payments/{payment}
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/delete-partner-loan-payment
+    #
+    # @param id [String]
+    # @param payment [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete_payment(id, payment, opts = nil, **kw)
+      @client.call("DELETE", "/v1/partner_loans/#{Core.path(id)}/payments/#{Core.path(payment)}", nil, opts, kw)
+    end
+
+    # Descargar el contrato del préstamo
+    #
+    # Un borrador en Word del contrato de mutuo, con las condiciones capturadas. Queda en la bitácora.
+    #
+    # GET /v1/partner_loans/{id}/contract
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-partner-loan-contract
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries
+    # @return [String] el texto
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def contract(id, opts = nil, **kw)
+      @client.call("GET", "/v1/partner_loans/#{Core.path(id)}/contract", nil, opts, kw, result: :text)
+    end
+  end
+
   # Cumplimiento SAT: fiscalisto.sat_risk_check.
   class SatRiskCheckResource
     def initialize(client)
@@ -18004,6 +18949,46 @@ module Fiscalisto
     # Cumplimiento SAT.
     def sat_reviews
       @sat_reviews ||= SatReviewsResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def company_file
+      @company_file ||= CompanyFileResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def legal_reserve
+      @legal_reserve ||= LegalReserveResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def legal_parties
+      @legal_parties ||= LegalPartiesResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def share_movements
+      @share_movements ||= ShareMovementsResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def ownership_links
+      @ownership_links ||= OwnershipLinksResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def company_roles
+      @company_roles ||= CompanyRolesResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def company_meetings
+      @company_meetings ||= CompanyMeetingsResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def partner_loans
+      @partner_loans ||= PartnerLoansResource.new(self)
     end
 
     # Cumplimiento SAT.
