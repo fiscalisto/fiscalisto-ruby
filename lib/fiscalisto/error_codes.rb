@@ -166,6 +166,9 @@ module Fiscalisto
     # No se pudo mandar el correo; lo demás sí se hizo: el comprobante está timbrado o la cotización quedó enviada (su url funciona). Repita el envío con su ruta /send.
     EMAIL_FAILED = "email_failed"
 
+    # Ya hay un empleado con ese RFC o ese número en el emisor. employee es su id (emp_…): úselo, o cámbielo con POST /v1/employees/{id}.
+    EMPLOYEE_EXISTS = "employee_exists"
+
     # Ese webhook está apagado, así que no se le puede reenviar un evento. Enciéndalo con disabled: false y reenvíe.
     ENDPOINT_DISABLED = "endpoint_disabled"
 
@@ -204,6 +207,12 @@ module Fiscalisto
 
     # El hallazgo ya no aplica: lo que lo causó cambió (status resolved). No hay nada que revisar.
     FINDING_RESOLVED = "finding_resolved"
+
+    # La factura global no se timbró: el mensaje dice por qué. Sus tickets siguen pendientes; corrija y genérela de nuevo.
+    GLOBAL_INVOICE_FAILED = "global_invoice_failed"
+
+    # La factura global no se puede generar: el periodo no ha terminado, no tiene tickets sin facturar, o la que quiere reintentar no está pendiente. El mensaje dice cuál.
+    GLOBAL_INVOICE_INVALID = "global_invoice_invalid"
 
     # Idempotency-Key es de 1 a 255 caracteres ASCII, sin acentos ni ñ: el id de su pedido o un UUID. Lo que timbra o prepara un pago pide 8 o más: el mensaje dice cuántos llegaron.
     IDEMPOTENCY_KEY_INVALID = "idempotency_key_invalid"
@@ -668,6 +677,7 @@ module Fiscalisto
       EFIRMA_INVALID,
       EFIRMA_REQUIRED,
       EMAIL_FAILED,
+      EMPLOYEE_EXISTS,
       ENDPOINT_DISABLED,
       ENDPOINT_EXISTS,
       ENDPOINT_LIMIT,
@@ -681,6 +691,8 @@ module Fiscalisto
       EXPORT_NOT_READY,
       FEATURE_NOT_IN_PLAN,
       FINDING_RESOLVED,
+      GLOBAL_INVOICE_FAILED,
+      GLOBAL_INVOICE_INVALID,
       IDEMPOTENCY_KEY_INVALID,
       IDEMPOTENCY_KEY_MISSING,
       IDEMPOTENCY_KEY_REUSED,

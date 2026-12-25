@@ -150,7 +150,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
-    # @option params [String] :frozen_time Dónde empieza el reloj; si no la manda, ahora.
+    # @option params [String] :frozen_time Dónde empieza el reloj: la hora real o después, no el pasado.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -718,7 +718,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/emisores/get-schedule-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -797,7 +797,7 @@ module Fiscalisto
 
     # Timbrar una factura
     #
-    # Revisa la factura con las reglas del SAT, la sella y la timbra en una sola llamada. Responde con la factura timbrada (status valid) o, si el PAC tarda o el SAT no responde, 202 en processing: Fiscalisto la reintenta sola y invoice.stamped avisa. Con async: true responde 202 de inmediato y timbra después. Lo que puede omitir tiene el valor usual: PUE, MXN, uso G03 (S01 con régimen 616), objeto de impuesto 02, IVA 16%, cantidad 1, unidad E48.
+    # Revisa la factura con las reglas del SAT, la sella y la timbra en una sola llamada. Responde con la factura timbrada (status valid) o, si el PAC tarda o el SAT no responde, 202 en processing: Fiscalisto la reintenta sola y invoice.stamped avisa. Con async: true responde 202 de inmediato y timbra después. Lo que puede omitir tiene el valor usual: PUE, MXN, uso G03 (S01 con un régimen que no lo admite, como 605 y 616), objeto de impuesto 02, IVA 16%, cantidad 1, unidad H87 si la clave es de un bien y E48 si es de un servicio.
     #
     # POST /v1/invoices
     # https://fiscalisto.com/docs/api/referencia/facturas/create-invoice
@@ -809,6 +809,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -875,6 +876,7 @@ module Fiscalisto
     # @option params [String] :date[gt] Con fecha del CFDI después de, sin incluirlo.
     # @option params [String] :date[lte] Con fecha del CFDI hasta, incluido.
     # @option params [String] :date[lt] Con fecha del CFDI antes de, sin incluirlo.
+    # @option params [String] :related_to Los CFDI timbrados sobre esta factura (inv_… o su UUID): sus notas de crédito (con type=E), la que la sustitu…
     # @option params [String] :cost_center Solo las de este centro de costo (ccn_…), o none para las que no tienen.
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
@@ -904,6 +906,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -1007,6 +1010,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -1186,6 +1190,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -1449,6 +1454,7 @@ module Fiscalisto
     # @option params [Numeric] :discount_percent Su propio descuento en cada concepto, en %; null: el de su grupo.
     # @option params [Boolean] :ieps_taxpayer true si el cliente es contribuyente de IEPS: el IEPS va desglosado en vez de sumado al precio, salvo el del a…
     # @option params [Integer] :credit_days Sus días de crédito: sus facturas vencen estos días después de su fecha (due_date, cobranza); null: los de su…
+    # @option params [Numeric] :credit_limit Su límite de crédito, en pesos: la app avisa al pasarlo y el punto de venta no le fía más; POST /v1/invoices…
     # @option params [Integer] :quote_valid_days Días que vale una cotización nueva para este cliente (valid_until); null: los de su grupo o los de la empresa…
     # @option params [String] :payment_terms Sus condiciones de pago («Crédito a 30 días»): las facturas nuevas en la app empiezan con ellas; null: las de…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -1543,6 +1549,7 @@ module Fiscalisto
     # @option params [Numeric] :discount_percent Su propio descuento en cada concepto, en %; null: el de su grupo.
     # @option params [Boolean] :ieps_taxpayer true si el cliente es contribuyente de IEPS: el IEPS va desglosado en vez de sumado al precio, salvo el del a…
     # @option params [Integer] :credit_days Sus días de crédito: sus facturas vencen estos días después de su fecha (due_date, cobranza); null: los de su…
+    # @option params [Numeric] :credit_limit Su límite de crédito, en pesos: la app avisa al pasarlo y el punto de venta no le fía más; POST /v1/invoices…
     # @option params [Integer] :quote_valid_days Días que vale una cotización nueva para este cliente (valid_until); null: los de su grupo o los de la empresa…
     # @option params [String] :payment_terms Sus condiciones de pago («Crédito a 30 días»): las facturas nuevas en la app empiezan con ellas; null: las de…
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -1565,6 +1572,39 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def delete(id, opts = nil, **kw)
       @client.call("DELETE", "/v1/customers/#{Core.path(id)}", nil, opts, kw)
+    end
+
+    # Ver la addenda de un cliente
+    #
+    # La addenda que pide en sus facturas, con sus datos fijos, como «Este cliente pide addenda» en la app. type es null si no pide ninguna.
+    #
+    # GET /v1/customers/{id}/addenda
+    # https://fiscalisto.com/docs/api/referencia/clientes/get-customer-addenda
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_addenda(id, opts = nil, **kw)
+      @client.call("GET", "/v1/customers/#{Core.path(id)}/addenda", nil, opts, kw)
+    end
+
+    # Guardar la addenda de un cliente
+    #
+    # Qué addenda pide y sus datos fijos (número de proveedor, GLN…), que se completan solos en las facturas de ese cliente que lleven addenda con el mismo type. POST /v1/invoices no la agrega sola: mande addenda con los datos de esa factura. type: null se la quita.
+    #
+    # POST /v1/customers/{id}/addenda
+    # https://fiscalisto.com/docs/api/referencia/clientes/update-customer-addenda
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :type (obligatorio) Qué addenda pide (walmart, soriana, pemex…); null se la quita.
+    # @option params [Hash] :values Sus datos fijos, como el número de proveedor: los campos addenda.customer de esa addenda en POST /v1/invoices.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_addenda(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/customers/#{Core.path(id)}/addenda", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -1722,7 +1762,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/flujo-de-efectivo/get-cash-forecast
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :customers_pay_days_later Escenario: sus clientes le pagan estos días después (0 a 120).
     # @option params [Integer] :pay_suppliers_days_later Escenario: usted paga a sus proveedores estos días después (0 a 120).
     # @option params [Boolean] :include_doubtful true cuenta lo que lleva más de 90 días de atraso (por omisión no).
@@ -1841,9 +1881,9 @@ module Fiscalisto
       @client = client
     end
 
-    # Mandar depósitos
+    # Mandar movimientos de banco
     #
-    # Los depósitos de la cuenta del emisor (de la API de su banco o de un estado de cuenta), hasta 1,000 por solicitud. Uno que ya mandó (mismo día, monto, referencia y concepto) se omite, así que puede mandar periodos que se enciman. Cada uno trae suggested_match: las facturas que parece pagar.
+    # Los depósitos (y, con direction withdrawal, los retiros) de la cuenta del emisor (de la API de su banco o de un estado de cuenta), hasta 1,000 por solicitud. Uno que ya mandó (mismo día, monto, referencia y concepto) se omite, así que puede mandar periodos que se enciman. Cada depósito trae suggested_match: las facturas que parece pagar. Los retiros van a los movimientos de banco de la contabilidad (GET /v1/accounting/bank_movements).
     #
     # POST /v1/bank_transactions
     # https://fiscalisto.com/docs/api/referencia/conciliacion-bancaria/create-bank-transactions
@@ -1851,7 +1891,7 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :account La cuenta (CLABE o número; se guardan sus últimos 4 dígitos).
-    # @option params [Array] :transactions (obligatorio) Los depósitos, hasta 1,000 por solicitud.
+    # @option params [Array] :transactions (obligatorio) Los movimientos, hasta 1,000 por solicitud.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -2147,7 +2187,7 @@ module Fiscalisto
 
     # Timbrar un complemento de pago
     #
-    # El recibo de pago (CFDI tipo P, Pagos 2.0) de facturas PPD: parcialidad, saldo anterior e insoluto e impuestos de cada una los calcula Fiscalisto.
+    # El recibo de pago (CFDI tipo P, Pagos 2.0) de facturas PPD: parcialidad, saldo anterior e insoluto e impuestos de cada una los calcula Fiscalisto. Con replaces sustituye un complemento con error.
     #
     # POST /v1/payments
     # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/create-payment
@@ -2160,6 +2200,7 @@ module Fiscalisto
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [String] :replaces El complemento de pago que este sustituye (inv_… o su UUID): se timbra el corregido relacionado 04, con su pa…
     # @option params [Array] :documents (obligatorio) Las facturas que paga (DoctoRelacionado).
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [String] :email Correo a donde se envía (varios separados por comas).
@@ -2171,6 +2212,35 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def create(params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/payments", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Revisar un complemento de pago sin timbrar
+    #
+    # El mismo cuerpo y las mismas revisiones que POST /v1/payments, sin timbrar: la parcialidad, los saldos y los impuestos de cada factura. No pide Idempotency-Key y sirve con una llave de solo lectura.
+    #
+    # POST /v1/payments/preview
+    # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/preview-payment
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer Emisor (iss_…).
+    # @option params [String] :date Fecha en que le pagaron (FechaPago), AAAA-MM-DD.
+    # @option params [String] :payment_form (obligatorio) Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
+    # @option params [String] :operation_number Número de operación del pago (NumOperacion), como el rastreo SPEI.
+    # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
+    # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
+    # @option params [String] :series Serie (Serie), hasta 25 caracteres.
+    # @option params [String] :replaces El complemento de pago que este sustituye (inv_… o su UUID): se timbra el corregido relacionado 04, con su pa…
+    # @option params [Array] :documents (obligatorio) Las facturas que paga (DoctoRelacionado).
+    # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
+    # @option params [String] :email Correo a donde se envía (varios separados por comas).
+    # @option params [String] :email_cc Correos con copia, separados por comas.
+    # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [String] :bank_transaction El depósito (btx_…) con que le pagaron: queda conciliado con este complemento, y date es su día si no manda o…
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def preview(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/payments/preview", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -2203,6 +2273,39 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def create(params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/credit_notes", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Ver la devolución de una nota en el inventario
+    #
+    # Lo que una nota relacionada 03 regresa: cada producto con existencias, cuántas unidades dice la nota y cuántas ya entraron al almacén. Es Compras y gastos › Por recibir de la app. Una nota sin nada por regresar: 400 inventory_refused.
+    #
+    # GET /v1/credit_notes/{id}/restock
+    # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/get-credit-note-restock
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get_restock(id, opts = nil, **kw)
+      @client.call("GET", "/v1/credit_notes/#{Core.path(id)}/restock", nil, opts, kw)
+    end
+
+    # Regresar al inventario lo devuelto
+    #
+    # La nota no mueve las existencias: esta ruta confirma lo que de verdad regresó y lo mete al almacén, al costo con que salió. Sin items entra todo lo que falta, y repetirla así no lo mete dos veces. Nunca entra más de lo que dice la nota.
+    #
+    # POST /v1/credit_notes/{id}/restock
+    # https://fiscalisto.com/docs/api/referencia/pagos-y-notas-de-credito/restock-credit-note
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :warehouse El almacén (whs_…) al que entra.
+    # @option params [Array] :items Lo que regresó.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def restock(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/credit_notes/#{Core.path(id)}/restock", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -2279,6 +2382,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -2345,6 +2449,7 @@ module Fiscalisto
     # @option params [String] :warehouse Almacén (whs_…) de donde salen sus productos con track_stock.
     # @option params [String] :customer El cliente (Receptor): el id de uno de su catálogo (cus_…) o sus datos.
     # @option params [Array] :items (obligatorio) Conceptos (Conceptos), al menos uno.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :type I ingreso (por omisión; con global, factura global) o T traslado.
     # @option params [Hash] :carta_porte Complemento Carta Porte 3.1 (traslado de mercancías).
     # @option params [String] :carta_porte_exemption Solo en un traslado (type T) sin carta_porte: la regla de la RMF 2026 que lo permite.
@@ -2673,7 +2778,7 @@ module Fiscalisto
 
     # Listar empleados
     #
-    # Los empleados del emisor, los más recientes primero.
+    # Los empleados del emisor, los más recientes primero. Con tax_id, curp o number, el que los tiene.
     #
     # GET /v1/employees
     # https://fiscalisto.com/docs/api/referencia/nomina/list-employees
@@ -2682,6 +2787,9 @@ module Fiscalisto
     # @option params [Integer] :limit Cuántos por página, de 1 a 100.
     # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :tax_id El empleado con este RFC, completo.
+    # @option params [String] :curp El empleado con esta CURP, completa.
+    # @option params [String] :number El empleado con este número de empleado.
     # @option params [String] :employer_registration Filtrar por registro patronal ante el IMSS (11 caracteres).
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
@@ -2693,6 +2801,26 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list(params = nil, opts = nil, **kw)
       @client.list_call("/v1/employees", params, opts, kw)
+    end
+
+    # Importar empleados
+    #
+    # Hasta 500 empleados en una solicitud, como «Importar empleados» en Nómina › Empleados de la app. Reconoce a cada uno por su RFC o su CURP: a quien ya existe lo deja como está o, con update_existing, le cambia los campos que mande; repetir la importación no duplica a nadie. Un campo mal escrito contesta 400 y no guarda a ninguno; lo que falla al guardar (un NSS inválido, un número de empleado repetido) queda en error de ese empleado y los demás se guardan. Un registro patronal nuevo se agrega a los del emisor. Por omisión no deja altas por presentar ante el IMSS.
+    #
+    # POST /v1/employee_imports
+    # https://fiscalisto.com/docs/api/referencia/nomina/create-employee-import
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Array] :employees (obligatorio) Los empleados, con los campos de POST /v1/employees (sin end_date ni exit_reason).
+    # @option params [Boolean] :update_existing true: a quien ya existe (mismo RFC o CURP) le cambia los campos que mande; false: lo deja como está.
+    # @option params [Boolean] :record_imss_alta true: deja por presentar el alta ante el IMSS de cada empleado nuevo, como POST /v1/employees.
+    # @option params [String] :vacation_as_of El día de los vacation_balance_days; por omisión, hoy.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def bulk_import(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/employee_imports", params, opts, kw, send: :body, idempotent: true)
     end
 
     # Aumento de sueldo
@@ -2953,7 +3081,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-employee-notice-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -3075,7 +3203,7 @@ module Fiscalisto
 
     # Timbrar un recibo de nómina
     #
-    # Nómina ordinaria (Nómina 1.2): Fiscalisto calcula sueldo, ISR con subsidio al empleo e IMSS del empleado y el periodo, con sus incidencias (incidents: horas extra, domingos, vacaciones y premios), como la app: el aguinaldo, la PTU y los finiquitos los calcula POST /v1/payroll_receipts/extraordinary; comisiones, Infonavit o préstamos los calcula su sistema y se timbran con POST /v1/payroll_receipts/external (pedirlos aquí contesta payroll_calculation_unsupported). Revise antes el recibo con POST /v1/payroll_receipts/preview y mande su confirmation_token: así solo se timbra el recibo que revisó (si cambió, 409 payroll_calculation_changed). Queda como factura tipo N (GET /v1/invoices/{id}). El emisor necesita employer_registration.
+    # Nómina ordinaria (Nómina 1.2): Fiscalisto calcula sueldo, ISR con subsidio al empleo e IMSS del empleado y el periodo, con sus incidencias (incidents: horas extra, domingos, vacaciones, comisiones y premios), como la app: el aguinaldo, la PTU y los finiquitos los calcula POST /v1/payroll_receipts/extraordinary; jubilaciones, asimilados a salarios o separaciones con otras reglas los calcula su sistema y se timbran con POST /v1/payroll_receipts/external (pedirlos aquí contesta payroll_calculation_unsupported). Revise antes el recibo con POST /v1/payroll_receipts/preview y mande su confirmation_token: así solo se timbra el recibo que revisó (si cambió, 409 payroll_calculation_changed). Queda como factura tipo N (GET /v1/invoices/{id}). El emisor necesita employer_registration.
     #
     # POST /v1/payroll_receipts
     # https://fiscalisto.com/docs/api/referencia/nomina/create-payroll-receipt
@@ -3122,6 +3250,27 @@ module Fiscalisto
       @client.call("POST", "/v1/payroll/net_to_gross", params, opts, kw, send: :body, idempotent: true)
     end
 
+    # Repartir la PTU
+    #
+    # Lo que le toca a cada empleado de la PTU de un año, como Nómina › Aguinaldo, PTU y finiquitos en la app: la mitad según los días trabajados y la otra mitad según el salario (LFT art. 123), con el tope de tres meses de salario o del promedio de los últimos tres años (art. 127 fr. VIII). Los días y el salario salen de los recibos timbrados del año y, para lo que no tenga recibo, de sus días con el salario de hoy; corríjalos en employees. No guarda ni timbra nada: mande cada ptu_amount a POST /v1/payroll_receipts/extraordinary con kind ptu.
+    #
+    # POST /v1/payroll/ptu_distribution
+    # https://fiscalisto.com/docs/api/referencia/nomina/distribute-ptu
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Numeric] :amount (obligatorio) La PTU a repartir, en pesos: el 10% de la renta gravable de la declaración anual (LFT arts.
+    # @option params [Integer] :year El año de las utilidades; por omisión, el anterior a payment_date.
+    # @option params [String] :payment_date El día en que se pagará; por omisión, hoy.
+    # @option params [Boolean] :one_month_cap true: los ingresos del patrón vienen solo de su trabajo, o se dedica a cuidar bienes que dan rentas o a cobra…
+    # @option params [Array] :employees Solo a quienes hay que corregirles algo: los demás participan con los días y el salario de sus recibos de ese…
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def distribute_ptu(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/payroll/ptu_distribution", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Calcular un recibo sin timbrar
     #
     # El recibo como se timbraría (percepciones con sus incidencias, ISR con el subsidio para el empleo, cuotas IMSS y el neto), sin timbrar ni usar timbres, con el confirmation_token que lo timbra tal cual y los avisos de lo que no incluye (un finiquito, valores del año que aún no se cargan).
@@ -3165,6 +3314,7 @@ module Fiscalisto
     # @option params [Boolean] :twenty_days_per_year finiquito con dismissal: incluye 20 días por año de servicio (LFT art.
     # @option params [Numeric] :vacation_days_taken finiquito: los días de vacaciones del año de servicio en curso que ya tomó.
     # @option params [Numeric] :vacation_days_owed finiquito: los días de vacaciones de años de servicio cumplidos que no disfrutó ni han prescrito; se pagan co…
+    # @option params [Numeric] :daily_commissions aguinaldo y finiquito: lo que el empleado gana en comisiones por día, en promedio del último año (LFT art.
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @option params [String] :confirmation_token El confirmation_token de POST /v1/payroll_receipts/extraordinary/preview: timbra solo si el recibo calculado…
@@ -3194,6 +3344,7 @@ module Fiscalisto
     # @option params [Boolean] :twenty_days_per_year finiquito con dismissal: incluye 20 días por año de servicio (LFT art.
     # @option params [Numeric] :vacation_days_taken finiquito: los días de vacaciones del año de servicio en curso que ya tomó.
     # @option params [Numeric] :vacation_days_owed finiquito: los días de vacaciones de años de servicio cumplidos que no disfrutó ni han prescrito; se pagan co…
+    # @option params [Numeric] :daily_commissions aguinaldo y finiquito: lo que el empleado gana en comisiones por día, en promedio del último año (LFT art.
     # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @option params [String] :end_date finiquito: un último día trabajado supuesto, para simular el finiquito o la liquidación sin dar de baja al em…
@@ -3220,18 +3371,18 @@ module Fiscalisto
     # @option params [Numeric] :days_worked Días trabajados del periodo.
     # @option params [Numeric] :absences Faltas del periodo.
     # @option params [Numeric] :disability_days Días de incapacidad del periodo, aunque los pague el IMSS.
-    # @option params [Hash] :employer El patrón (Emisor del complemento): registro patronal y CURP si es persona física.
+    # @option params [Hash] :employer Datos del patrón en el complemento (Emisor).
     # @option params [Hash] :employee (obligatorio) El empleado (Receptor y Nomina/Receptor) con los datos de su sistema de nómina; no usa ni cambia los empleado…
-    # @option params [Array] :perceptions Percepciones (Percepcion): sueldo y demás, gravado y exento.
+    # @option params [Array] :perceptions Percepciones, tal como se timbran.
     # @option params [Hash] :separation SeparacionIndemnizacion: con las percepciones 022, 023 o 025.
     # @option params [Hash] :retirement JubilacionPensionRetiro: con las percepciones 039 o 044.
-    # @option params [Array] :deductions Deducciones (Deduccion): ISR, cuotas IMSS y demás.
-    # @option params [Array] :other_payments Otros pagos (OtroPago): subsidio para el empleo.
+    # @option params [Array] :deductions Deducciones, tal como se timbran.
+    # @option params [Array] :other_payments Otros pagos (OtrosPagos), tal como se timbran.
     # @option params [Array] :disabilities Incapacidades: con la percepción 014 o la deducción 006.
     # @option params [Hash] :totals (obligatorio) Los totales que calculó su sistema: Fiscalisto los compara al centavo con las líneas y rechaza el recibo si n…
     # @option params [Hash] :references Sus ids: el empleado y la corrida de nómina.
     # @option params [String] :replaces El recibo vigente (inv_… o UUID) que este sustituye: relación 04 y se cancela con motivo 01.
-    # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
+    # @option params [Boolean] :send_email true manda el recibo a employee.email al timbrarse.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -3256,18 +3407,18 @@ module Fiscalisto
     # @option params [Numeric] :days_worked Días trabajados del periodo.
     # @option params [Numeric] :absences Faltas del periodo.
     # @option params [Numeric] :disability_days Días de incapacidad del periodo, aunque los pague el IMSS.
-    # @option params [Hash] :employer El patrón (Emisor del complemento): registro patronal y CURP si es persona física.
+    # @option params [Hash] :employer Datos del patrón en el complemento (Emisor).
     # @option params [Hash] :employee (obligatorio) El empleado (Receptor y Nomina/Receptor) con los datos de su sistema de nómina; no usa ni cambia los empleado…
-    # @option params [Array] :perceptions Percepciones (Percepcion): sueldo y demás, gravado y exento.
+    # @option params [Array] :perceptions Percepciones, tal como se timbran.
     # @option params [Hash] :separation SeparacionIndemnizacion: con las percepciones 022, 023 o 025.
     # @option params [Hash] :retirement JubilacionPensionRetiro: con las percepciones 039 o 044.
-    # @option params [Array] :deductions Deducciones (Deduccion): ISR, cuotas IMSS y demás.
-    # @option params [Array] :other_payments Otros pagos (OtroPago): subsidio para el empleo.
+    # @option params [Array] :deductions Deducciones, tal como se timbran.
+    # @option params [Array] :other_payments Otros pagos (OtrosPagos), tal como se timbran.
     # @option params [Array] :disabilities Incapacidades: con la percepción 014 o la deducción 006.
     # @option params [Hash] :totals (obligatorio) Los totales que calculó su sistema: Fiscalisto los compara al centavo con las líneas y rechaza el recibo si n…
     # @option params [Hash] :references Sus ids: el empleado y la corrida de nómina.
     # @option params [String] :replaces El recibo vigente (inv_… o UUID) que este sustituye: relación 04 y se cancela con motivo 01.
-    # @option params [Boolean] :send_email true para mandar el PDF y el XML por correo al timbrar, con el diseño de Fiscalisto.
+    # @option params [Boolean] :send_email true manda el recibo a employee.email al timbrarse.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -3285,7 +3436,7 @@ module Fiscalisto
 
     # Timbrar una nómina completa (lote)
     #
-    # Toda una corrida de nómina en una solicitud: hasta 1,000 recibos de un emisor, timbrados en segundo plano uno tras otro, sin el límite de timbres por segundo de una sola solicitud. De una de dos formas, nunca mezcladas: receipts (ids de empleado; Fiscalisto calcula cada recibo con el periodo del lote) o external_receipts (los recibos que calculó su sistema, como en POST /v1/payroll_receipts/external, con reference en lugar de metadata). Todo lo que se puede revisar antes se revisa antes: si algo falla, no se timbra ninguno y el error dice qué recibo (param receipts.3.employee). Lo que solo se sabe al timbrar (un periodo ya pagado, el SAT que rechaza un RFC) queda en ese recibo, con su error. Un recibo por empleado y periodo: mandar la corrida otra vez, aun con otra Idempotency-Key, devuelve los recibos que ya tiene. Responde 202; escuche payroll_batch.completed o consulte el lote.
+    # Toda una corrida de nómina en una solicitud: hasta 1,000 recibos de un emisor, timbrados en segundo plano uno tras otro, sin el límite de timbres por segundo de una sola solicitud. De una de dos formas, nunca mezcladas: receipts (ids de empleado; Fiscalisto calcula cada recibo con el periodo del lote) o external_receipts (los recibos que calculó su sistema, como en POST /v1/payroll_receipts/external, con reference en lugar de metadata). Todo lo que se puede revisar antes se revisa antes: si algo falla, no se timbra ninguno y el error dice qué recibo (param receipts.3.employee). Lo que solo se sabe al timbrar (un periodo ya pagado, el SAT que rechaza un RFC) queda en ese recibo, con su error. Si el PAC tarda en contestar un recibo, el lote termina (completed) con ese recibo en processing y su invoice: espere su invoice.stamped o invoice.failed. Un recibo por empleado y periodo: mandar la corrida otra vez, aun con otra Idempotency-Key, devuelve los recibos que ya tiene. Responde 202; escuche payroll_batch.completed o consulte el lote.
     #
     # POST /v1/payroll_batches
     # https://fiscalisto.com/docs/api/referencia/nomina/create-payroll-batch
@@ -3295,7 +3446,7 @@ module Fiscalisto
     # @option params [String] :name Nombre del lote, para usted (Quincena 20).
     # @option params [Hash] :period El periodo de pago: primer y último día (FechaInicialPago, FechaFinalPago) y, si no es el último, el día de p…
     # @option params [Boolean] :send_email Mandar a cada empleado su recibo por correo (a los que tienen correo).
-    # @option params [Array] :receipts Los recibos que Fiscalisto calcula: un empleado (emp_…) en cada uno, como en POST /v1/payroll_receipts.
+    # @option params [Array] :receipts Los recibos que Fiscalisto calcula: un empleado (emp_…) en cada uno, con sus días e incidencias, como en POST…
     # @option params [Array] :external_receipts Los recibos que calculó su sistema de nómina, timbrados tal cual.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -3424,7 +3575,7 @@ module Fiscalisto
 
     # Archivo para pagar la nómina en el banco
     #
-    # El archivo de dispersión que paga el neto de cada empleado desde el portal de su banco: BBVA (Net Cash), Banamex (BancaNet, layout D), Banorte (Banorte en su Empresa), Santander (Enlace), HSBC (HSBCnet), Scotiabank (ScotiaWeb), Inbursa (Inbursa en la Red), BanBajío (BajíoNet), Afirme (AfirmeNet) o un CSV de SPEI para cualquier banco. Toma los recibos de nómina timbrados (y no cancelados) con esa fecha de pago, los suma por empleado y le paga a la CLABE de su ficha (clabe en el empleado): a la misma institución por cuenta, a otra por SPEI. No cobra ni mueve dinero: usted lo sube al banco y lo autoriza ahí. Quien no se puede pagar (sin CLABE, otro banco en Santander) va en excluded con su razón. Suba el primero como prueba: cada portal lo valida antes de cargar nada.
+    # El archivo de dispersión que paga el neto de cada empleado desde el portal de su banco: BBVA (Net Cash), Banamex (BancaNet, layout D), Banorte (Banorte en su Empresa), Santander (Enlace), HSBC (HSBCnet), Scotiabank (ScotiaWeb), Inbursa (Inbursa en la Red), BanBajío (BajíoNet), Afirme (AfirmeNet) o un CSV de SPEI para cualquier banco. Toma los recibos de nómina timbrados (y no cancelados) con esa fecha de pago, los suma por empleado y le paga a la CLABE de su ficha (clabe en el empleado): a la misma institución por cuenta, a otra por SPEI. No cobra ni mueve dinero: usted lo sube al banco y lo autoriza ahí. Quien no se puede pagar (sin CLABE, otro banco en Santander) va en excluded con su razón. payments[].clabe_changed dice a quién le cambió la CLABE desde su última nómina pagada. Suba el primero como prueba: cada portal lo valida antes de cargar nada.
     #
     # POST /v1/payroll_bank_files
     # https://fiscalisto.com/docs/api/referencia/nomina/create-payroll-bank-file
@@ -4048,7 +4199,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-variable-salary
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :bimester (obligatorio) AAAA-B: 2026-5 es septiembre–octubre de 2026.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -4090,7 +4241,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-annual-adjustment
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year (obligatorio) El ejercicio: 2026.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -4133,7 +4284,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-payroll-tax
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :month (obligatorio) El mes: 2026-11.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -4176,7 +4327,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-payroll-accumulated
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year El año: 2026 (por omisión, el actual).
     # @option params [String] :employee Un empleado (emp_…): solo sus recibos.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -4194,7 +4345,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-payroll-cost
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year El año: 2026 (por omisión, el actual).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -4218,7 +4369,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-payroll-calendar
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :days_ahead Hasta cuántos días adelante (por omisión 90, hasta 366).
     # @option params [Integer] :days_back Desde cuántos días atrás (por omisión 31, hasta 366).
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -4384,7 +4535,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-repse-profile
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -4436,7 +4587,7 @@ module Fiscalisto
     #
     # @param period [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -4459,7 +4610,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-payroll-org-chart
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :as_of Un día pasado (YYYY-MM-DD): el organigrama como estaba al cierre de ese día, con los jefes, departamentos y s…
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -4645,7 +4796,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-hiring
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -4855,7 +5006,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-training
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -5127,7 +5278,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/nomina/get-climate
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -5209,7 +5360,7 @@ module Fiscalisto
 
     # Ver una encuesta de clima laboral
     #
-    # La encuesta con sus resultados: con la NOM-035, la calificación final y la de cada categoría y dominio con su nivel de riesgo según las tablas de la norma, y si pide un Programa de intervención (de medio para arriba, numeral 8.3); con la de clima, cada pregunta y el eNPS. Los resultados se muestran desde 5 respuestas (hidden true antes), y los departamentos con menos se dejan fuera, para que no se distinga lo que contestó cada quien. invites dice a quién se le pidió y si ya contestó, no qué.
+    # La encuesta con sus resultados: con la NOM-035, la calificación final y la de cada categoría y dominio con su nivel de riesgo según las tablas de la norma, y si pide un Programa de intervención (de medio para arriba, numeral 8.3); con la de clima, cada pregunta y el eNPS. Los resultados se muestran cuando la encuesta cierra (POST /v1/climate_surveys/{id}/close, o al pasar closes_on) y tiene 5 respuestas o más (hidden true antes), y los departamentos con menos se dejan fuera, para que no se distinga lo que contestó cada quien. invites dice a quién se le pidió y si ya contestó, no qué.
     #
     # GET /v1/climate_surveys/{id}
     # https://fiscalisto.com/docs/api/referencia/nomina/get-climate-survey
@@ -5316,7 +5467,7 @@ module Fiscalisto
 
     # Listar acontecimientos traumáticos
     #
-    # Quienes contestaron «Sí» en la Guía I, con su nombre, porque el patrón debe canalizar a quien lo requiera para su atención (numeral 5.5), y si requiere valoración clínica según la guía. Es lo único de una encuesta que lleva nombre.
+    # Quienes contestaron «Sí» en la Guía I, con su nombre, porque el patrón debe canalizar a quien lo requiera para su atención (numeral 5.5), y si requiere valoración clínica según la guía. Es lo único de una encuesta que lleva nombre: pide que quien creó la llave pueda editar Nómina.
     #
     # GET /v1/climate_surveys/{id}/traumatic_events
     # https://fiscalisto.com/docs/api/referencia/nomina/list-climate-traumatic-events
@@ -5684,7 +5835,7 @@ module Fiscalisto
 
     # Ver el resultado de una persona
     #
-    # Su calificación por competencia y por tipo de evaluador, y los comentarios. Compañeros y personas a su cargo se promedian juntos y nunca llevan nombre; con menos respuestas que rules.anonymous_min no cuentan ni se muestran.
+    # Su calificación por competencia y por tipo de evaluador, y los comentarios. Compañeros y personas a su cargo se promedian juntos y nunca llevan nombre; con menos respuestas que rules.anonymous_min no cuentan ni se muestran, y con el ciclo abierto tampoco mientras falte alguno por contestar (relations[].hidden).
     #
     # GET /v1/review_cycles/{id}/results/{employee}
     # https://fiscalisto.com/docs/api/referencia/nomina/get-review-result
@@ -6895,7 +7046,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/asistencia/get-attendance
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :from (obligatorio) Primer día, AAAA-MM-DD.
     # @option params [String] :to (obligatorio) Último día, AAAA-MM-DD (hasta 366 días después de from).
     # @option params [String] :employee Solo este empleado (emp_…), con sus días y marcas.
@@ -7088,7 +7239,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/asistencia/get-attendance-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -7408,7 +7559,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/asistencia/get-attendance-calendar
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :month (obligatorio) El mes, AAAA-MM.
     # @option params [String] :employee Solo este empleado (emp_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -7756,7 +7907,7 @@ module Fiscalisto
     # @option params [Numeric] :amount En pesos.
     # @option params [Numeric] :foreign_amount En su moneda, si fue en otra.
     # @option params [String] :foreign_currency La moneda (USD, EUR…).
-    # @option params [Integer] :people En alimentos, cuántas personas comieron: el tope es por persona.
+    # @option params [Integer] :people En alimentos, cuántas personas comieron; en hospedaje, cuántas noches ampara, y en auto, cuántos días: el top…
     # @option params [String] :payment Cómo se pagó: tarjeta_empresa (no se le reembolsa), tarjeta_propia, efectivo, transferencia u otro.
     # @option params [String] :receipt Su comprobante: cfdi, extranjero, ticket o ninguno.
     # @option params [String] :note Por qué, si pasa la política (la política puede pedirla).
@@ -7783,7 +7934,7 @@ module Fiscalisto
     # @option params [Numeric] :amount En pesos.
     # @option params [Numeric] :foreign_amount En su moneda, si fue en otra.
     # @option params [String] :foreign_currency La moneda (USD, EUR…).
-    # @option params [Integer] :people En alimentos, cuántas personas comieron: el tope es por persona.
+    # @option params [Integer] :people En alimentos, cuántas personas comieron; en hospedaje, cuántas noches ampara, y en auto, cuántos días: el top…
     # @option params [String] :payment Cómo se pagó: tarjeta_empresa (no se le reembolsa), tarjeta_propia, efectivo, transferencia u otro.
     # @option params [String] :receipt Su comprobante: cfdi, extranjero, ticket o ninguno.
     # @option params [String] :note Por qué, si pasa la política (la política puede pedirla).
@@ -7864,7 +8015,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/viaticos-y-gastos/get-expense-policy
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -8285,7 +8436,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-report
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :date_gte Desde este día (AAAA-MM-DD).
     # @option params [String] :date_lte Hasta este día (AAAA-MM-DD, completo; hoy a lo más).
     # @option params [String] :version full (por omisión) o executive: solo la calificación, los indicadores principales, los años y 5 clientes y pr…
@@ -8355,6 +8506,59 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list(params = nil, opts = nil, **kw)
       @client.call("GET", "/v1/materiality_invoices", params, opts, kw, send: :query)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.materiality_evidence_requests.
+  class MaterialityEvidenceRequestsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Pedir evidencia a un proveedor
+    #
+    # Como «Pedir evidencia» en Materialidad: le pide al proveedor la evidencia de una o varias facturas recibidas. La ve en su portal, en cada factura, y le llega por correo; lo que suba queda en la factura y cuenta en GET /v1/materiality_invoices. El proveedor debe estar en el Portal de proveedores. No usa timbres.
+    #
+    # POST /v1/materiality_evidence_requests
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-materiality-evidence-request
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :supplier_tax_id (obligatorio) El RFC del proveedor que emitió las facturas.
+    # @option params [Array] :invoices (obligatorio) Los UUID de las facturas recibidas (ingresos) de ese proveedor, los de GET /v1/materiality_invoices.
+    # @option params [Array] :kinds (obligatorio) Qué se le pide: contract (contrato), delivery (entregables o recepción), photo (fotos) o payment (comprobante…
+    # @option params [String] :note Un mensaje para el proveedor.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/materiality_evidence_requests", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Cumplimiento SAT: fiscalisto.materiality_dossiers.
+  class MaterialityDossiersResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Armar el expediente de materialidad
+    #
+    # Como «Armar expediente» en Materialidad: arma en segundo plano un ZIP con el PDF y XML de las facturas que el proveedor le hizo al emisor en un periodo, toda su evidencia y Expediente.pdf, con lo que prueba cada factura y la huella SHA-256 de cada archivo. Contesta una exportación (xpt_…): consulte GET /v1/exports/{id} hasta que status sea completed y descárguela con /download. No usa timbres.
+    #
+    # POST /v1/materiality_dossiers
+    # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-materiality-dossier
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :supplier_tax_id (obligatorio) El RFC del proveedor.
+    # @option params [String] :from (obligatorio) Desde qué día (incluido), por la fecha de las facturas.
+    # @option params [String] :to (obligatorio) Hasta qué día (incluido).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/materiality_dossiers", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -8514,7 +8718,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-sat-risk-check
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -8537,7 +8741,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-tax-discrepancy
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year El ejercicio (por omisión, el año pasado).
     # @option params [Numeric] :declared_income Los ingresos de su declaración anual, si tiene ingresos que Fiscalisto no ve (rentas, intereses, otro patrón)…
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -8808,7 +9012,7 @@ module Fiscalisto
 
     # Deshacer un ajuste
     #
-    # Lo que movió un ajuste aplicado regresa (status reversed), como «Deshacer» en la app. Uno que no está aplicado: 400 inventory_refused.
+    # Lo que movió un ajuste aplicado regresa (status reversed), como «Deshacer» en la app. Uno que no está aplicado, o el de un conteo: 400 inventory_refused. Con la llave de una persona del equipo, uno que se aprobó pide su permiso de aprobar ajustes de otros.
     #
     # POST /v1/stock_adjustments/{id}/reverse
     # https://fiscalisto.com/docs/api/referencia/inventario/reverse-stock-adjustment
@@ -9532,7 +9736,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/ordenes-de-compra/get-purchase-approval-steps
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -9793,7 +9997,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/portal-de-proveedores/get-supplier-portal-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -10123,7 +10327,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -10682,7 +10886,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/inventario/get-inventory-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -10751,7 +10955,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :type (obligatorio) valuation, rotation, slow_moving, expiring o abc.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :warehouse Solo este almacén (whs_…).
     # @option params [String] :date valuation: el día (AAAA-MM-DD).
     # @option params [Integer] :days El periodo, de 7 a 730 días (no en valuation).
@@ -11068,7 +11272,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -11112,7 +11316,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/equipo/get-org-chart
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -11187,7 +11391,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -11210,7 +11414,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/equipo/get-approval-policy
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -11441,6 +11645,10 @@ module Fiscalisto
     # @option params [String] :cash_confirmed_at[gt] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) después de, sin incluirlo.
     # @option params [String] :cash_confirmed_at[lte] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) hasta, incluido.
     # @option params [String] :cash_confirmed_at[lt] Solo las PUE recibidas en efectivo que una persona confirmó (cash_confirmed_at) antes de, sin incluirlo.
+    # @option params [String] :downloaded_at[gte] Solo las que llegaron a Fiscalisto (downloaded_at) desde, incluido.
+    # @option params [String] :downloaded_at[gt] Solo las que llegaron a Fiscalisto (downloaded_at) después de, sin incluirlo.
+    # @option params [String] :downloaded_at[lte] Solo las que llegaron a Fiscalisto (downloaded_at) hasta, incluido.
+    # @option params [String] :downloaded_at[lt] Solo las que llegaron a Fiscalisto (downloaded_at) antes de, sin incluirlo.
     # @option params [String] :date_gte Igual que date[gte]; se conserva por compatibilidad.
     # @option params [String] :date_lte Igual que date[lte]; se conserva por compatibilidad.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -11467,7 +11675,7 @@ module Fiscalisto
 
     # Actualizar una factura del SAT
     #
-    # Lo que se puede cambiar de un CFDI del SAT sin tocarlo: su centro de costo (cost_center, o null para quitárselo), para ver sus gastos por obra, proyecto o área, y sus etiquetas (tags, exactamente las que manda: ids tag_… o nombres; un nombre nuevo crea la etiqueta).
+    # Lo que se puede cambiar de un CFDI del SAT sin tocarlo: su centro de costo (cost_center, o null para quitárselo), para ver sus gastos por obra, proyecto o área, y sus etiquetas (tags, exactamente las que manda: ids tag_… o nombres; un nombre nuevo crea la etiqueta). También la cuenta en que se registra (account) y, en una recibida, su categoría de gasto (category).
     #
     # POST /v1/sat_invoices/{id}
     # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/update-sat-invoice
@@ -11477,6 +11685,7 @@ module Fiscalisto
     # @option params [String] :cost_center Su centro de costo (ccn_…), o null para quitárselo.
     # @option params [Array] :tags Sus etiquetas, exactamente estas (hasta 10): ids (tag_…) o nombres; un nombre nuevo crea la etiqueta.
     # @option params [String] :account El número de cuenta de su catálogo en que se registra su ingreso o gasto («601-84-002»), en vez de la de su c…
+    # @option params [String] :category Solo recibidas: su categoría de gasto, que da su cuenta contable.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -11486,7 +11695,7 @@ module Fiscalisto
 
     # Marcar como pagada una factura recibida
     #
-    # Una factura PPD recibida que la empresa pagó (en efectivo, de caja chica, con un reembolso…) y cuyo proveedor no emitió el complemento de pago: sale de Por pagar como pagada sin complemento, con cuándo, cómo y de dónde se pagó. El SAT la sigue viendo sin pagar: el IVA no se acredita ni el gasto se deduce hasta que llegue el complemento. En una PUE recibida, que ya está pagada, solo anota de dónde salió el dinero (money_source). Lo marcado se ve en paid_otherwise.
+    # Una factura PPD recibida que la empresa pagó (en efectivo, de caja chica, con un reembolso…) y cuyo proveedor no emitió el complemento de pago: sale de Por pagar como pagada sin complemento, con cuándo, cómo y de dónde se pagó. El SAT la sigue viendo sin pagar: hasta que llegue el complemento, el IVA no se acredita, ni el gasto se deduce si es de los que se deducen al pagarse. En una PUE recibida, que ya está pagada, solo anota de dónde salió el dinero (money_source). Lo marcado se ve en paid_otherwise.
     #
     # POST /v1/sat_invoices/{id}/mark_paid
     # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/mark-sat-invoice-paid
@@ -11519,6 +11728,40 @@ module Fiscalisto
       @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/mark_unpaid", nil, opts, kw, idempotent: true)
     end
 
+    # Marcar como revisados los hallazgos de una factura
+    #
+    # Como «Marcar como revisado» en la factura: los hallazgos que nombre en codes (o todos) dejan de contar en GET /v1/sat_findings. Uno que la factura no tiene contesta un error.
+    #
+    # POST /v1/sat_invoices/{id}/review_findings
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/review-sat-invoice-findings
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Array] :codes Los hallazgos (code) de findings de la factura.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def review_findings(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/review_findings", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Volver a abrir los hallazgos de una factura
+    #
+    # Como «Deshacer» en la factura: los hallazgos que nombre en codes (o todos) vuelven a contar como sin revisar.
+    #
+    # POST /v1/sat_invoices/{id}/reopen_findings
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/reopen-sat-invoice-findings
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Array] :codes Los hallazgos (code) de findings de la factura.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def reopen_findings(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/reopen_findings", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Descargar el XML de una factura del SAT
     #
     # El CFDI tal como lo entregó el SAT.
@@ -11547,6 +11790,24 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def pdf(id, opts = nil, **kw)
       @client.call("GET", "/v1/sat_invoices/#{Core.path(id)}/pdf", nil, opts, kw, result: :bytes)
+    end
+
+    # Cancelar una factura que timbró otro proveedor
+    #
+    # Una factura que el emisor emitió (direction issued) y timbró con otro sistema: se cancela en el portal del SAT con la e.firma y el CSD guardados del emisor, y no usa timbres. Contesta 202 y termina en uno o dos minutos: consulte GET /v1/sat_invoices/{id} hasta que sat_status sea canceled o cancellation diga pending (espera al cliente) o failed (y por qué). Repetir la solicitud no la manda dos veces. Lo que impide cancelarla (falta la e.firma, un complemento de pago vigente…) contesta 422 cancellation_failed sin pedir nada. En pruebas no se consulta al SAT: queda cancelada en el momento. Una que se timbró con Fiscalisto se cancela con POST /v1/invoices/{id}/cancel.
+    #
+    # POST /v1/sat_invoices/{id}/cancel
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/cancel-sat-invoice
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :motive Motivo (c_MotivoCancelacion): 01 con errores y ya hay una que la sustituye (substitution), 02 con errores sin…
+    # @option params [String] :substitution Con motive 01, la factura que la sustituye: su inv_…, su sat_… o su UUID.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def cancel(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/cancel", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -12139,7 +12400,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/pagos-a-proveedores/get-payouts-pause
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -12308,7 +12569,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/declaraciones-del-sat/get-sat-declaration-calendar
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year El ejercicio, como 2026.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -12325,7 +12586,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/declaraciones-del-sat/get-sat-annual-preload
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :year El ejercicio, como 2025.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -12475,7 +12736,7 @@ module Fiscalisto
     # @option params [String] :currency Moneda de la venta (c_Moneda, ISO 4217, p.
     # @option params [Numeric] :exchange_rate Tipo de cambio en pesos (hasta 6 decimales) cuando `currency` no es MXN.
     # @option params [Numeric] :tip Propina: no va en la factura.
-    # @option params [String] :payment_form (obligatorio) c_FormaPago de la venta: 01 efectivo, 04 tarjeta de crédito…
+    # @option params [String] :payment_form (obligatorio) c_FormaPago de la venta: 01 efectivo, 04 tarjeta de crédito… Si se pagó con varias, la de mayor monto (Guía d…
     # @option params [String] :sold_at Cuándo se vendió: ISO 8601 (2026-10-02T13:45:00-06:00) o la hora de la Ciudad de México sin zona.
     # @option params [String] :product Un producto (prd_…) de su catálogo: el concepto de la factura.
     # @option params [String] :description El concepto.
@@ -12565,6 +12826,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [Numeric] :amount Cuánto facturar ahora, impuestos incluidos, cuando la cuenta se divide entre varios (la autofactura debe perm…
     # @option params [String] :tax_id (obligatorio) RFC del cliente (XEXX010101000 para uno del extranjero).
     # @option params [String] :legal_name (obligatorio) Su nombre o razón social, como en su constancia de situación fiscal.
     # @option params [String] :tax_system Su régimen fiscal (c_RegimenFiscal, ej.
@@ -12577,6 +12839,70 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def invoice(id, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/tickets/#{Core.path(id)}/invoice", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Autofactura: fiscalisto.global_invoices.
+  class GlobalInvoicesResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Generar una factura global
+    #
+    # Timbra la factura global de los tickets sin facturar de un periodo ya terminado, como «Generar» en Tickets. Con `global_invoice: auto` se timbra sola; úsela cuando canceló una global (sus tickets quedan pendientes, con `global_on_hold: true`, y no vuelven solos a otra) o cuando no quiere esperar a la mañana. Si el SAT la rechaza contesta `422` `global_invoice_failed` y los tickets siguen pendientes. Usa un timbre. Con sucursales, la llave necesita acceso a todas.
+    #
+    # POST /v1/global_invoices
+    # https://fiscalisto.com/docs/api/referencia/autofactura/create-global-invoice
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…) que vendió.
+    # @option params [String] :period_start (obligatorio) Un día del periodo (AAAA-MM-DD), ya terminado: Fiscalisto toma el día, la semana (de lunes a domingo, sin sal…
+    # @option params [String] :periodicity c_Periodicidad: 01 diaria, 02 semanal o 04 mensual.
+    # @option params [String] :currency La moneda de los tickets, si el periodo tiene varias: cada una va en su propia factura global.
+    # @option params [String] :branch La sucursal (brn_…) que la expide, o null la Matriz.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/global_invoices", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Listar facturas globales
+    #
+    # Las facturas globales de los tickets de un emisor, de la más reciente a la más antigua: las que se timbraron solas y las que pidió, con las rechazadas y su error.
+    #
+    # GET /v1/global_invoices
+    # https://fiscalisto.com/docs/api/referencia/autofactura/list-global-invoices
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [Integer] :limit Cuántos por página, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
+    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :created[gte] Creados desde, incluido.
+    # @option params [String] :created[gt] Creados después de, sin incluirlo.
+    # @option params [String] :created[lte] Creados hasta, incluido.
+    # @option params [String] :created[lt] Creados antes de, sin incluirlo.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.list_call("/v1/global_invoices", params, opts, kw)
+    end
+
+    # Reintentar una factura global
+    #
+    # Una factura global en `unknown` se mandó a timbrar y no llegó la respuesta. Reintentar pregunta por ella: si se timbró, la enlaza con sus tickets; si no, contesta `422` `global_invoice_failed` y los tickets quedan pendientes para generar otra. Nunca timbra dos. Cada mañana Fiscalisto lo hace solo.
+    #
+    # POST /v1/global_invoices/{id}/retry
+    # https://fiscalisto.com/docs/api/referencia/autofactura/retry-global-invoice
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def retry(id, opts = nil, **kw)
+      @client.call("POST", "/v1/global_invoices/#{Core.path(id)}/retry", nil, opts, kw, idempotent: true)
     end
   end
 
@@ -12605,6 +12931,79 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_registers(params = nil, opts = nil, **kw)
       @client.call("GET", "/v1/pos/registers", params, opts, kw, send: :query)
+    end
+
+    # Crear una caja
+    #
+    # Como «Configurar caja»: una caja del emisor con su giro, sucursal, almacén, formas de pago y reglas. Lo que no se manda queda como en su giro. La llave necesita ser de un administrador o supervisor. Corte ciego, NIP de cajero, fiado, apartados, cocina y cobro sin internet, y más de una caja, vienen con el complemento Punto de venta: sin él, `403` `feature_not_in_plan`.
+    #
+    # POST /v1/pos/registers
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/create-pos-register
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :name (obligatorio) Su nombre, único por emisor.
+    # @option params [String] :preset El giro, con sus ajustes de partida al crearla: `retail` (por omisión), `restaurant`, `boutique`, `services`…
+    # @option params [String] :branch Su sucursal (brn_…).
+    # @option params [String] :warehouse El almacén (whs_…) del que sale lo que vende, o `null`.
+    # @option params [String] :close_mode El corte: `open` (muestra lo esperado), `blind_reveal` (ciego, se muestra al cerrar) o `blind_strict` (ciego:…
+    # @option params [String] :cashier_pin El NIP de cajero: `off`, `optional` o `required`.
+    # @option params [Array] :payment_methods Las formas de pago que acepta: 01, 03, 04, 08, 28, `store_credit`, `credit` (fiado) y `online_qr`.
+    # @option params [Numeric] :default_opening_cash El fondo inicial que propone al abrir turno, en pesos.
+    # @option params [Numeric] :variance_tolerance La diferencia de corte, en pesos, que no se avisa.
+    # @option params [Numeric] :max_cashier_discount_pct El descuento máximo (%) que da un cajero sin un supervisor.
+    # @option params [Boolean] :tips_enabled Si acepta propinas.
+    # @option params [Boolean] :split_payments_enabled Si una venta se puede pagar con varias formas.
+    # @option params [Boolean] :free_items_enabled Si vende conceptos libres, fuera del catálogo.
+    # @option params [Boolean] :line_discounts_enabled Si permite descuentos por renglón.
+    # @option params [Boolean] :global_discounts_enabled Si permite un descuento a toda la venta.
+    # @option params [Boolean] :credit_sales_enabled Si vende fiado.
+    # @option params [Boolean] :layaways_enabled Si hace apartados.
+    # @option params [Boolean] :offline_enabled Si cobra sin internet y sincroniza después (y acepta `sold_at` en POST /v1/pos/sessions/{id}/sales).
+    # @option params [Boolean] :kds_enabled Si manda comandas a la pantalla de cocina.
+    # @option params [Boolean] :active `false` la desactiva: ya no se abre turno en ella.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create_register(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/registers", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Configurar una caja
+    #
+    # Cambia solo lo que mande: por ejemplo `tips_enabled: true` para aceptar propinas, `offline_enabled: true` para mandar ventas con su `sold_at`, o `active: false` para desactivarla (sus cortes y ventas se conservan).
+    #
+    # POST /v1/pos/registers/{id}
+    # https://fiscalisto.com/docs/api/referencia/punto-de-venta/update-pos-register
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :name Su nombre, único por emisor.
+    # @option params [String] :preset El giro, con sus ajustes de partida al crearla: `retail` (por omisión), `restaurant`, `boutique`, `services`…
+    # @option params [String] :branch Su sucursal (brn_…).
+    # @option params [String] :warehouse El almacén (whs_…) del que sale lo que vende, o `null`.
+    # @option params [String] :close_mode El corte: `open` (muestra lo esperado), `blind_reveal` (ciego, se muestra al cerrar) o `blind_strict` (ciego:…
+    # @option params [String] :cashier_pin El NIP de cajero: `off`, `optional` o `required`.
+    # @option params [Array] :payment_methods Las formas de pago que acepta: 01, 03, 04, 08, 28, `store_credit`, `credit` (fiado) y `online_qr`.
+    # @option params [Numeric] :default_opening_cash El fondo inicial que propone al abrir turno, en pesos.
+    # @option params [Numeric] :variance_tolerance La diferencia de corte, en pesos, que no se avisa.
+    # @option params [Numeric] :max_cashier_discount_pct El descuento máximo (%) que da un cajero sin un supervisor.
+    # @option params [Boolean] :tips_enabled Si acepta propinas.
+    # @option params [Boolean] :split_payments_enabled Si una venta se puede pagar con varias formas.
+    # @option params [Boolean] :free_items_enabled Si vende conceptos libres, fuera del catálogo.
+    # @option params [Boolean] :line_discounts_enabled Si permite descuentos por renglón.
+    # @option params [Boolean] :global_discounts_enabled Si permite un descuento a toda la venta.
+    # @option params [Boolean] :credit_sales_enabled Si vende fiado.
+    # @option params [Boolean] :layaways_enabled Si hace apartados.
+    # @option params [Boolean] :offline_enabled Si cobra sin internet y sincroniza después (y acepta `sold_at` en POST /v1/pos/sessions/{id}/sales).
+    # @option params [Boolean] :kds_enabled Si manda comandas a la pantalla de cocina.
+    # @option params [Boolean] :active `false` la desactiva: ya no se abre turno en ella.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update_register(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/pos/registers/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
     end
 
     # Listar turnos y cortes de caja
@@ -12683,6 +13082,7 @@ module Fiscalisto
     # @option params [String] :coupon_code Un cupón de las promociones de la caja.
     # @option params [String] :loyalty_account_id La cuenta de lealtad que acumula (o canjea) puntos.
     # @option params [Integer] :loyalty_redeem_points Puntos a canjear como descuento.
+    # @option params [String] :sold_at Cuándo se vendió (ISO 8601, o la hora de la Ciudad de México sin zona), para una venta que se cobró sin inter…
     # @option params [String] :receipt_email Manda el ticket a este correo con su enlace para facturarlo.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -12742,7 +13142,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/punto-de-venta/get-pos-report
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :period Periodo a consultar: `today`, `7d`, `30d` o `month`.
     # @option params [String] :register_id Limitar el reporte a una sola caja registradora.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -12959,7 +13359,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -12979,7 +13379,7 @@ module Fiscalisto
     # @option params [String] :to_month El último mes (AAAA-MM), hasta 12 meses después; por omisión, from_month.
     # @option params [String] :account Solo esta cuenta, por su número en el catálogo.
     # @option params [String] :grouping_code Solo las cuentas de este código agrupador del SAT (102 trae 102.01, 102.02…), como el renglón de un estado fi…
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -12996,7 +13396,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13014,7 +13414,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
     # @option params [String] :period month (solo el mes) o year_to_date (de enero al mes, por omisión).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13031,7 +13431,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13049,7 +13449,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
     # @option params [String] :compare_to previous_year (el mismo mes del año anterior, por omisión) o previous_month.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13066,7 +13466,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13083,7 +13483,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [Integer] :year El ejercicio.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13100,7 +13500,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month El mes del saldo a revisar (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13117,7 +13517,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :pending true: solo las que no se han presentado.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13173,7 +13573,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM), cuya declaración ya venció.
     # @option params [String] :key (obligatorio) La cifra: vat_charged, vat_creditable, vat_withheld, isr_income, isr_withheld_salaries, isr_withheld_supplier…
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13216,6 +13616,23 @@ module Fiscalisto
       @client.call("POST", "/v1/accounting/accounts", params, opts, kw, send: :body, idempotent: true)
     end
 
+    # Importar un catálogo de cuentas
+    #
+    # Las cuentas de su catálogo de una vez, hasta 5,000 por solicitud, como «Importar contabilidad» › Catálogo de cuentas en la app. Una que ya existe o no es válida se omite y dice por qué; las demás se agregan. data trae cada una en el orden en que la mandó.
+    #
+    # POST /v1/accounting/account_imports
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/import-ledger-accounts
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Array] :accounts (obligatorio) Las cuentas de su catálogo, hasta 5,000 por solicitud.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def import_accounts(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/account_imports", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Cambiar una cuenta del catálogo
     #
     # Cambia el nombre, el número o el código agrupador de una cuenta, como «Editar» en Catálogo de cuentas; lo que no mande se queda igual. El catálogo es de toda la empresa (sus RFC lo comparten): una llave limitada a algunos emisores contesta issuer_not_allowed. Las pólizas, la balanza y la contabilidad electrónica usan el cambio desde ese momento y va a la bitácora.
@@ -13245,7 +13662,7 @@ module Fiscalisto
     #
     # @param number [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13263,7 +13680,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :rfcs (obligatorio) Los RFC que consolida, separados por coma (de 2 a 20).
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13286,7 +13703,7 @@ module Fiscalisto
     # @option params [String] :journal_request Para incluir las pólizas: AF acto de fiscalización, FC fiscalización compulsa (con order_number), DE devoluci…
     # @option params [String] :order_number AF y FC: el número de orden (ABC1234567/26).
     # @option params [String] :procedure_number DE y CO: el número de trámite (AB123456789012).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries
     # @return [String] los bytes (binario)
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13303,7 +13720,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [Integer] :year (obligatorio) El ejercicio (AAAA).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13321,7 +13738,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :from_month (obligatorio) El primer mes (AAAA-MM), de 2015-01 al mes actual.
     # @option params [String] :to_month El último mes (AAAA-MM), hasta 24 meses después y no después del mes actual; por omisión, from_month.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries
     # @return [String] los bytes (binario)
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13338,7 +13755,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13356,7 +13773,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
     # @option params [Boolean] :group_small_suppliers true para agrupar proveedores de hasta $50,000 en el mes (regla 4.5.2).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries
     # @return [String] el texto
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13374,7 +13791,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :year (obligatorio) El año (AAAA), de 2015 al actual.
     # @option params [String] :quarter Solo ese trimestre (1 a 4); por omisión, los cuatro.
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13392,7 +13809,7 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :year (obligatorio) El año (AAAA), de 2015 al actual.
     # @option params [String] :quarter (obligatorio) El trimestre (1 a 4).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries
     # @return [String] el texto
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13513,6 +13930,214 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def delete(id, opts = nil, **kw)
       @client.call("DELETE", "/v1/accounting/vat_refund_requests/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Contabilidad: fiscalisto.income_tax_settings.
+  class IncomeTaxSettingsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Ver los ajustes del ISR de un ejercicio
+    #
+    # Lo que el cálculo del ISR necesita y los CFDI no dicen: régimen, coeficiente de utilidad, PTU, pérdidas, pagos provisionales ya hechos y lo propio de cada régimen, como «Ajustes del cálculo» en Impuestos. Un ejercicio sin guardar trae lo que se tome del anterior o de la constancia.
+    #
+    # GET /v1/accounting/income_tax_settings/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/get-income-tax-settings
+    #
+    # @param year [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(year, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/income_tax_settings/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+
+    # Cambiar los ajustes del ISR de un ejercicio
+    #
+    # Cambia solo lo que mande; en payments y property_tax, solo los meses que mande. Lo que no aplica al régimen no se guarda. Los cálculos del ISR del ejercicio lo toman de inmediato. No presenta nada al SAT.
+    #
+    # POST /v1/accounting/income_tax_settings/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/update-income-tax-settings
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :regime El régimen con que se calcula: corporation (persona moral, régimen general, artículo 14 de la Ley del ISR), b…
+    # @option params [Numeric] :profit_coefficient Persona moral: el coeficiente de utilidad del último ejercicio de 12 meses que lo tuvo (artículo 14), como 0.…
+    # @option params [Numeric] :profit_sharing_paid La PTU pagada en el año, en pesos.
+    # @option params [Numeric] :tax_losses Las pérdidas fiscales de años anteriores por amortizar.
+    # @option params [Boolean] :first_year true: persona moral en su primer ejercicio, sin pagos provisionales.
+    # @option params [Boolean] :payroll_exemptions_not_reduced true: las prestaciones exentas no bajaron respecto del año anterior, y se deduce el 53% de ellas y no el 47%…
+    # @option params [Hash] :payments El ISR provisional ya pagado, por mes: {"1": 1200, "2": 980}.
+    # @option params [Hash] :rental Solo con regime rental.
+    # @option params [Boolean] :agricultural_only RESICO persona física: true si vive solo de actividades agrícolas, ganaderas, silvícolas o pesqueras (artícul…
+    # @option params [Boolean] :semiannual_payments primary_sector: true si presentó el aviso para pagar ISR, IVA y retenciones por semestre (regla 1.3 de la Res…
+    # @option params [Boolean] :audited_statements corporation o business_activity: true si dictamina sus estados financieros ese ejercicio (artículo 32-A del C…
+    # @option params [Numeric] :border_region_percent corporation o business_activity inscrita en el estímulo de la región fronteriza: el porcentaje de sus ingreso…
+    # @option params [String] :deductions_limit corporation, desde 2027, si su última declaración anual tuvo ingresos de más de 50 millones de pesos: up_to_l…
+    # @option params [Boolean] :ieps_creditable true: acredita el IEPS que le trasladan, así que no es gasto (artículo 28, fracción XV).
+    # @option params [Hash] :ieps_creditable_classes Lo mismo por clase de bien, por su inciso del artículo 2, fracción I de la Ley del IEPS (A, B, C, D, F, G, H,…
+    # @option params [String] :machinery_activity La actividad en que usa su otra maquinaria y equipo, que da su tasa de depreciación (artículo 35, o 209 en RE…
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/income_tax_settings/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Contabilidad: fiscalisto.foreign_suppliers.
+  class ForeignSuppliersResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Listar proveedores extranjeros
+    #
+    # Los proveedores del extranjero, sin CFDI, de los de la DIOT (tipo de tercero 05), por nombre. En una empresa los comparten todos sus RFC. Todos en una página.
+    #
+    # GET /v1/accounting/foreign_suppliers
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/list-foreign-suppliers
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/foreign_suppliers", params, opts, kw, send: :query)
+    end
+
+    # Crear un proveedor extranjero
+    #
+    # Un proveedor del extranjero, para capturar lo que se le paga cada mes. No se repite el mismo país con el mismo número fiscal.
+    #
+    # POST /v1/accounting/foreign_suppliers
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/create-foreign-supplier
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :tax_number (obligatorio) Su número de identificación fiscal en su país.
+    # @option params [String] :name (obligatorio) Su nombre o razón social.
+    # @option params [String] :country (obligatorio) Su país de residencia fiscal, con la clave de tres letras de la DIOT (USA, IRL…); ZZZ para otro.
+    # @option params [String] :jurisdiction Su jurisdicción fiscal.
+    # @option params [String] :operation (obligatorio) El tipo de operación de la DIOT: goods_sale (02, enajenación de bienes), professional_services (03, servicios…
+    # @option params [String] :rfc Su RFC en México, si está inscrito.
+    # @option params [Boolean] :digital_services true: plataforma de servicios digitales inscrita en el RFC, que cobra el IVA en su comprobante (artículo 18-D…
+    # @option params [String] :account El número de cuenta de su catálogo en que se registran sus operaciones; null: Gastos sin categoría.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def create(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/foreign_suppliers", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Cambiar un proveedor extranjero
+    #
+    # Cambia solo lo que mande. Su cuenta y digital_services no cambian si tiene operaciones en un mes cerrado.
+    #
+    # POST /v1/accounting/foreign_suppliers/{id}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/update-foreign-supplier
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :tax_number Su número de identificación fiscal en su país.
+    # @option params [String] :name Su nombre o razón social.
+    # @option params [String] :country Su país de residencia fiscal, con la clave de tres letras de la DIOT (USA, IRL…); ZZZ para otro.
+    # @option params [String] :jurisdiction Su jurisdicción fiscal.
+    # @option params [String] :operation El tipo de operación de la DIOT: goods_sale (02, enajenación de bienes), professional_services (03, servicios…
+    # @option params [String] :rfc Su RFC en México, si está inscrito.
+    # @option params [Boolean] :digital_services true: plataforma de servicios digitales inscrita en el RFC, que cobra el IVA en su comprobante (artículo 18-D…
+    # @option params [String] :account El número de cuenta de su catálogo en que se registran sus operaciones; null: Gastos sin categoría.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def update(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/foreign_suppliers/#{Core.path(id)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar un proveedor extranjero
+    #
+    # Lo borra con todas sus operaciones, de todos los RFC de la empresa. No se puede si una es de un mes cerrado.
+    #
+    # DELETE /v1/accounting/foreign_suppliers/{id}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/delete-foreign-supplier
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/accounting/foreign_suppliers/#{Core.path(id)}", nil, opts, kw)
+    end
+  end
+
+  # Contabilidad: fiscalisto.foreign_operations.
+  class ForeignOperationsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Listar operaciones con extranjeros
+    #
+    # Lo que el emisor pagó en un mes a sus proveedores extranjeros. Todas en una página.
+    #
+    # GET /v1/accounting/foreign_operations
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/list-foreign-operations
+    #
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :month El mes (AAAA-MM).
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def list(params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/foreign_operations", params, opts, kw, send: :query)
+    end
+
+    # Guardar la operación del mes con un extranjero
+    #
+    # Lo pagado en el mes a un proveedor extranjero, sin IVA: entra a la DIOT, al IVA, al ISR y a la contabilidad del emisor. Hay una por proveedor y mes: mandarla otra vez la reemplaza. En otra moneda se guarda en pesos con exchange_rate. No en un mes cerrado.
+    #
+    # POST /v1/accounting/foreign_operations
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/save-foreign-operation
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :supplier (obligatorio) El proveedor extranjero (fsu_…).
+    # @option params [String] :month (obligatorio) El mes en que se pagó (AAAA-MM).
+    # @option params [Hash] :goods Bienes tangibles importados por aduana, como en el pedimento.
+    # @option params [Hash] :services Servicios e intangibles.
+    # @option params [Numeric] :exempt Importaciones exentas de IVA.
+    # @option params [Numeric] :not_subject Actos no objeto del IVA.
+    # @option params [String] :currency La moneda de los importes.
+    # @option params [Numeric] :exchange_rate Pesos por unidad: el que publicó el DOF el día anterior al pago (artículo 20 del Código Fiscal).
+    # @option params [String] :paid_on El día en que se pagó, dentro de month.
+    # @option params [String] :note Una nota.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def save(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/foreign_operations", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Borrar una operación con un extranjero
+    #
+    # La quita de la DIOT, el IVA, el ISR y la contabilidad. No en un mes cerrado.
+    #
+    # DELETE /v1/accounting/foreign_operations/{id}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/delete-foreign-operation
+    #
+    # @param id [String]
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def delete(id, opts = nil, **kw)
+      @client.call("DELETE", "/v1/accounting/foreign_operations/#{Core.path(id)}", nil, opts, kw)
     end
   end
 
@@ -13746,7 +14371,7 @@ module Fiscalisto
     #
     # @param uuid [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13782,7 +14407,7 @@ module Fiscalisto
     #
     # @param uuid [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13806,7 +14431,7 @@ module Fiscalisto
     #
     # @param uuid [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13846,7 +14471,7 @@ module Fiscalisto
     #
     # @param uuid [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13869,7 +14494,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-opening-balances
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14019,7 +14644,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-accounting-settings
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14059,7 +14684,7 @@ module Fiscalisto
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-closed-period
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14069,7 +14694,7 @@ module Fiscalisto
 
     # Cerrar o reabrir meses de la contabilidad
     #
-    # Cierra la contabilidad hasta closed_through (y los meses anteriores), o la reabre con un mes anterior o null. En un mes cerrado, crear, corregir o borrar una póliza a mano, registrar o quitar la póliza de un movimiento de banco y dar de baja un activo contestan period_closed. Las facturas siguen llegando del SAT.
+    # Cierra la contabilidad hasta closed_through (y los meses anteriores), o la reabre con un mes anterior o null. En un mes cerrado, crear, corregir o borrar una póliza a mano, registrar o quitar la póliza de un movimiento de banco y dar de baja un activo contestan period_closed. Las facturas siguen llegando del SAT: closed_period/changes dice qué cambió desde que se cerró. reason es el motivo que guarda la bitácora.
     #
     # POST /v1/accounting/closed_period
     # https://fiscalisto.com/docs/api/referencia/contabilidad/set-closed-period
@@ -14077,6 +14702,7 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :closed_through (obligatorio) El último mes cerrado (AAAA-MM); los anteriores quedan cerrados también.
+    # @option params [String] :reason Por qué se cierra si le faltan pasos a Cierre del mes; queda en la bitácora de la contabilidad.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14093,7 +14719,7 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :month (obligatorio) El mes (AAAA-MM).
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14117,7 +14743,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14152,7 +14778,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14176,7 +14802,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14186,7 +14812,7 @@ module Fiscalisto
 
     # Registrar el costo de ventas de un mes
     #
-    # Registra (o reemplaza) la póliza del último día del mes en el sistema de inventarios periódico: Inventario queda en ending_inventory, las compras (502) y sus devoluciones (503) se cancelan y la diferencia va a Costo de ventas (501.01): inventario inicial + compras netas − inventario final, el costo de lo vendido que se deduce (LISR arts. 25-II y 39). Sin compras ni cambio de inventario contesta parameter_invalid en month; en un mes cerrado, period_closed.
+    # Registra (o reemplaza) la póliza del último día del mes en el sistema de inventarios periódico: Inventario queda en ending_inventory, las compras (502) y sus devoluciones (503) se cancelan y la diferencia va a Costo de ventas (501.01): inventario inicial + compras netas − inventario final, lo que deduce una persona moral del régimen general (LISR arts. 25-II y 39); personas físicas con actividad empresarial y personas morales en RESICO deducen las compras al pagarlas (arts. 103-II y 208-II). Sin compras ni cambio de inventario contesta parameter_invalid en month; en un mes cerrado, period_closed.
     #
     # POST /v1/accounting/cost_of_sales/{month}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/create-cost-of-sales
@@ -14211,7 +14837,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14235,7 +14861,7 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [String] :cost_center El centro de costo (ccn_…).
     # @option params [Integer] :month El mes de la comparación, de 1 a 12.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -14280,7 +14906,7 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :from_month El primer mes del ejercicio, de 1 a 12.
     # @option params [Integer] :through_month El último mes, de 1 a 12.
     # @param opts [Hash, nil] timeout, max_retries, expand
@@ -14330,8 +14956,9 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
+    # @option params [String] :payment_date El día en que se paga (AAAA-MM-DD).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14357,6 +14984,8 @@ module Fiscalisto
     # @option params [Numeric] :member_advances Anticipos y rendimientos distribuidos a socios o miembros de sociedades civiles, asociaciones civiles o coope…
     # @option params [Hash] :tax_accounts La CUFIN y la CUCA (artículos 77 y 78): saldos iniciales y movimientos del año.
     # @option params [Hash] :tax_incentives Los estímulos fiscales del año, capturados por usted (Fiscalisto no decide si cumple los requisitos).
+    # @option params [Hash] :foreign_tax El ISR pagado en el extranjero (artículo 5), por país.
+    # @option params [Hash] :amendment Si esta declaración es complementaria (artículo 32 del CFF): lo de las anteriores del mismo ejercicio.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14390,15 +15019,16 @@ module Fiscalisto
 
     # Calcular la declaración anual de una persona moral del RESICO
     #
-    # El borrador de la declaración anual de una persona moral del RESICO (artículos 206 a 215 de la Ley del ISR), con flujo de efectivo y de las mismas cifras que sus pagos provisionales en Impuestos › ISR: ingresos cobrados menos deducciones autorizadas pagadas menos la PTU pagada da la utilidad fiscal; las pérdidas de años anteriores se restan y el resultado paga 30%, menos los pagos provisionales del año y el ISR retenido (balance: positivo a cargo, negativo a favor). Una pérdida solo sale cuando las deducciones pasan los ingresos (artículo 212). Trae la renta gravable para la PTU. Necesita el ISR del año configurado como RESICO de personas morales en Impuestos (si no, issuer_not_ready); otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
+    # El borrador de la declaración anual de una persona moral del RESICO (artículos 206 a 215 de la Ley del ISR), con flujo de efectivo y de las mismas cifras que sus pagos provisionales en Impuestos › ISR: ingresos cobrados menos deducciones autorizadas pagadas menos la PTU pagada da la utilidad fiscal; las pérdidas de años anteriores se restan y el resultado paga 30%, menos los pagos provisionales del año y el ISR retenido (balance: positivo a cargo, negativo a favor). Una pérdida solo sale cuando las deducciones pasan los ingresos (artículo 212). Trae la renta gravable para la PTU, la utilidad fiscal neta y los saldos de la CUFIN y la CUCA (artículos 77 y 78, vía artículo 213). Necesita el ISR del año configurado como RESICO de personas morales en Impuestos (si no, issuer_not_ready); otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
     #
     # GET /v1/accounting/resico_annual_returns/{year}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-resico-annual-return
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
+    # @option params [String] :payment_date El día en que se paga (AAAA-MM-DD).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14408,7 +15038,7 @@ module Fiscalisto
 
     # Capturar acreditamientos de la declaración anual de una persona moral del RESICO
     #
-    # Guarda los acreditamientos del artículo 212, fracción II de la Ley del ISR para una persona moral del RESICO (régimen 626): ISR acreditable pagado por dividendos fuera de CUFIN (artículo 10) e ISR acreditable pagado en el extranjero (artículo 5). Se acreditan hasta el ISR causado del ejercicio sin generar saldo a favor. Contesta el papel de trabajo recalculado.
+    # Guarda los acreditamientos del artículo 212, fracción II de la Ley del ISR para una persona moral del RESICO (régimen 626): ISR acreditable pagado por dividendos fuera de CUFIN (artículo 10) e ISR acreditable pagado en el extranjero (artículo 5). Se acreditan hasta el ISR causado del ejercicio sin generar saldo a favor. Con losses guarda también las pérdidas de años anteriores, una por ejercicio (artículo 57); con pending_inventory e inventory_sold, el inventario que traía del régimen general; con non_deductible_expenses y tax_accounts, lo de la utilidad fiscal neta, la CUFIN y la CUCA. Contesta el papel de trabajo recalculado.
     #
     # POST /v1/accounting/resico_annual_returns/{year}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/save-resico-annual-return
@@ -14418,11 +15048,80 @@ module Fiscalisto
     # @option params [String] :issuer El emisor (iss_…).
     # @option params [Numeric] :dividend_tax_credit ISR acreditable pagado por dividendos distribuidos fuera de CUFIN (artículo 10, acreditable vía artículo 212,…
     # @option params [Numeric] :foreign_tax_credit ISR acreditable pagado en el extranjero (artículo 5, acreditable vía artículo 212, fracción II).
+    # @option params [Array] :losses Las pérdidas fiscales de ejercicios anteriores pendientes de aplicar (artículo 57), una por ejercicio: se act…
+    # @option params [Numeric] :pending_inventory El inventario del régimen general que tenía pendiente de deducir al empezar el año (transitorio 2022, fracció…
+    # @option params [Numeric] :inventory_sold El costo de lo que vendió este año de ese inventario: se deduce hasta pending_inventory y lo demás pasa al añ…
+    # @option params [Numeric] :non_deductible_expenses Los gastos no deducibles del año, que restan de la utilidad fiscal neta (artículo 77), sin la nómina exenta n…
+    # @option params [Hash] :tax_accounts La CUFIN y la CUCA (artículos 77 y 78, vía artículo 213): saldos iniciales y movimientos del año.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
     def save(year, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/accounting/resico_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
+    end
+  end
+
+  # Contabilidad: fiscalisto.cash_flow_annual_returns.
+  class CashFlowAnnualReturnsResource
+    def initialize(client)
+      @client = client
+    end
+
+    # Calcular la declaración anual del sector primario, coordinados o cooperativas
+    #
+    # El borrador de la declaración anual de las personas morales que calculan con flujo de efectivo: actividades agrícolas, ganaderas, silvícolas y pesqueras (régimen 622, artículo 74 de la Ley del ISR), coordinados del autotransporte (624, artículos 72 y 73) y cooperativas de producción (620, artículos 194 y 195). Ingresos cobrados menos deducciones pagadas, la PTU y las pérdidas de años anteriores dan taxable_profit. El sector primario lleva la exención por socio y la reducción del 30% del ISR (reglas 3.8.1 y 3.8.2 de la RMF 2026). Si cumple por cuenta de sus integrantes, el ISR sale por cada uno. En una cooperativa el ISR es de cada socio: income_tax_determined es false y no se calcula. balance es positivo a cargo y negativo a favor; due_date, el día en que vence. Otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
+    #
+    # GET /v1/accounting/cash_flow_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/get-cash-flow-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
+    # @param opts [Hash, nil] timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def get(year, params = nil, opts = nil, **kw)
+      @client.call("GET", "/v1/accounting/cash_flow_annual_returns/#{Core.path(year)}", params, opts, kw, send: :query)
+    end
+
+    # Capturar lo que los CFDI no dicen de esa declaración anual
+    #
+    # Reemplaza lo capturado para la anual de un emisor del 622, 624 o 620: socios, integrantes con su parte de la utilidad, ingresos y deducciones sin CFDI, pérdidas pendientes, los gastos sin requisitos fiscales de la Resolución de Facilidades Administrativas 2026 y los estímulos de diésel y peajes de la LIF 2026. Mande todo: lo que no mande se quita. Fiscalisto no decide si cumple los requisitos de cada facilidad. Contesta la declaración recalculada.
+    #
+    # POST /v1/accounting/cash_flow_annual_returns/{year}
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/save-cash-flow-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [Integer] :members_count 622: cuántos socios o asociados tiene.
+    # @option params [Boolean] :ejido 622: true si es ejido o comunidad: la exención no tiene el tope de 200 UMA.
+    # @option params [Boolean] :producers_association 622: true si es una sociedad o asociación de productores (artículo 74, décimo tercer párrafo) u otra persona…
+    # @option params [Boolean] :files_for_members true si cumple por cuenta de sus integrantes (artículos 72 y 74): el ISR se calcula por cada uno con members.
+    # @option params [Boolean] :all_members_individuals true si todos sus integrantes son personas físicas: la declaración vence en abril.
+    # @option params [Array] :members Con files_for_members, sus integrantes con la parte de la utilidad de cada uno, hasta sumar 100.
+    # @option params [Numeric] :other_income Ingresos cobrados en el año que no están en sus CFDI, sin IVA.
+    # @option params [Numeric] :other_deductions Deducciones pagadas en el año que no están en sus CFDI ni en su nómina.
+    # @option params [Numeric] :unrelated_income De todos los ingresos, los que no son de la actividad: no llevan exención ni reducción.
+    # @option params [Numeric] :unrelated_deductions De todas las deducciones, las de esos ingresos.
+    # @option params [Numeric] :profit_sharing_paid La PTU pagada en el año.
+    # @option params [Numeric] :provisional_payments Los pagos provisionales de ISR del año.
+    # @option params [Numeric] :transport_unreceipted_expenses 624: gastos del autotransporte sin requisitos fiscales, sin combustibles (reglas 2.2, 3.3 y 4.2 de la Resoluc…
+    # @option params [Numeric] :transport_unreceipted_payments 624: los pagos provisionales de ese 16%.
+    # @option params [Numeric] :casual_field_labor 622: mano de obra de eventuales del campo sin requisitos fiscales (regla 1.2).
+    # @option params [Numeric] :livestock_feed 622: alimentación de ganado sin requisitos fiscales (regla 1.2).
+    # @option params [Numeric] :minor_expenses 622: gastos menores sin requisitos fiscales, de hasta $5,000 cada uno y sin combustibles (regla 1.2).
+    # @option params [Numeric] :prior_minor_expenses_share 622: qué porcentaje de esos tres conceptos fueron los gastos menores el año pasado; si fue menor que el de es…
+    # @option params [Numeric] :diesel_machinery 622: estímulo de diésel en maquinaria (artículo 20, apartado A, fracciones I a III de la LIF 2026).
+    # @option params [Numeric] :diesel_transport 622 y 624: estímulo de diésel en transporte (fracción IV).
+    # @option params [Numeric] :tolls 624: peajes pagados en la Red Nacional de Autopistas de Cuota, sin IVA: se acredita el 50% (fracción V).
+    # @option params [Array] :losses Las pérdidas fiscales de ejercicios anteriores pendientes de aplicar, una por ejercicio (artículo 109).
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def save(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/cash_flow_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -14441,7 +15140,7 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @option params [Integer] :through_month El último mes, de 1 a 12, para estimar el año en curso.
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -14498,7 +15197,8 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :payment_date El día en que se paga (AAAA-MM-DD).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14527,6 +15227,7 @@ module Fiscalisto
     # @option params [Hash] :personal_deductions Deducciones personales (artículo 151).
     # @option params [Hash] :asset_acquisition Adquisición de bienes (capítulo V, artículos 130 a 132): donaciones no exentas, tesoros, prescripción, difere…
     # @option params [Hash] :other_income Demás ingresos (capítulo IX, artículos 141 a 146).
+    # @option params [Hash] :amended_return Si ya presentó la anual de este año y la va a corregir (artículo 32 del CFF): lo que ya pagó o ya le devolvie…
     # @option params [Array] :asset_sales Ventas de bienes: inmuebles, acciones fuera de bolsa (capítulo IV).
     # @option params [Array] :foreign_income Ingresos del extranjero por país: el ISR pagado allá se acredita hasta el impuesto mexicano sobre ese ingreso…
     # @option params [Numeric] :prior_year_taxable_income Ingresos acumulables del año anterior, antes de deducciones personales, para el tope de donativos (7%; 4% a g…
@@ -14542,6 +15243,23 @@ module Fiscalisto
     # @raise [Fiscalisto::Error] si la API contesta un error
     def save(year, params = nil, opts = nil, **kw)
       @client.call("POST", "/v1/accounting/individual_annual_returns/#{Core.path(year)}", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Llevar las pérdidas de una persona física al año siguiente
+    #
+    # Pasa a lo capturado del año siguiente (business_activity.prior_losses_by_year) las pérdidas que quedan después de este año, con la de este año si la hubo, actualizada de julio a diciembre (artículo 109, fracción I). Reemplaza las que tuviera y deja fuera las que ya vencen. Si los pagos provisionales del año siguiente no tienen pérdidas en Impuestos › ISR, les pone su total (artículo 106). Las demás capturas se quedan. Las pérdidas capturadas en un solo monto (prior_losses) no se pueden pasar: captúrelas por año.
+    #
+    # POST /v1/accounting/individual_annual_returns/{year}/carry_forward
+    # https://fiscalisto.com/docs/api/referencia/contabilidad/carry-forward-individual-annual-return
+    #
+    # @param year [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor; por omisión, el de la llave.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def carry_forward(year, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/accounting/individual_annual_returns/#{Core.path(year)}/carry_forward", params, opts, kw, send: :body, idempotent: true)
     end
   end
 
@@ -14560,7 +15278,7 @@ module Fiscalisto
     #
     # @param year [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14904,7 +15622,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14921,14 +15639,14 @@ module Fiscalisto
 
     # Ver las cuotas patronales de un mes
     #
-    # Lo que la empresa debe al IMSS, al SAR y al Infonavit por los días del mes, calculado de sus recibos de nómina timbrados (su salario base de cotización y sus días, con faltas e incapacidades como dice la Ley del Seguro Social), el impuesto sobre nómina del mes y la póliza de provisión, si ya se registró. Como Cierre del mes › Cuotas patronales del mes en la app. Se calcula con las tasas de 2026; otro año contesta parameter_invalid en month.
+    # Lo que la empresa debe al IMSS, al SAR y al Infonavit por los días del mes, calculado de sus recibos de nómina timbrados (su salario base de cotización y sus días, con faltas e incapacidades como dice la Ley del Seguro Social), el impuesto sobre nómina del mes y la póliza de provisión, si ya se registró. Como Cierre del mes › Cuotas patronales del mes en la app. Se calcula desde enero de 2026 y hasta el último mes con salario mínimo y UMA publicados (hoy, enero de 2027); otro mes contesta parameter_invalid en month.
     #
     # GET /v1/accounting/payroll_provisions/{month}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-payroll-provision
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14968,7 +15686,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -14986,7 +15704,7 @@ module Fiscalisto
     # @param month [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :issuer El emisor (iss_…).
-    # @option params [String] :file (obligatorio) La cédula de determinación de cuotas del mes (la mensual, del IMSS) en PDF como la imprimió el SUA, en base64…
+    # @option params [String] :file (obligatorio) La cédula de determinación de cuotas del mes (la mensual, del IMSS) en PDF como la imprimió el SUA, en base64.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -15010,7 +15728,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -15020,7 +15738,7 @@ module Fiscalisto
 
     # Registrar la determinación de impuestos de un mes
     #
-    # Registra (o reemplaza) la póliza del último día del mes: IVA trasladado cobrado contra IVA acreditable pagado y el IVA retenido por clientes, la diferencia a IVA por pagar o IVA a favor, e isr a Pagos provisionales de ISR contra ISR por pagar. Al pagarlos, registre el retiro del banco contra esas cuentas (POST /v1/accounting/bank_movements/{id}/post). Sin IVA ni ISR contesta parameter_invalid en month; en un mes cerrado, period_closed.
+    # Registra (o reemplaza) la póliza del último día del mes: IVA trasladado cobrado contra IVA acreditable pagado y el IVA retenido por clientes, la diferencia a IVA por pagar o IVA a favor, e isr a Pagos provisionales de ISR contra ISR por pagar. Del IVA a cargo, lo que pagan saldos a favor de meses anteriores sale de IVA a favor: suggested_vat_balance, o el vat_balance_applied que mande. Con el IEPS, igual y por clase de bienes: el suggested_balance de cada una en ieps_by_class, o el balance_applied que mande. Al pagarlos, registre el retiro del banco contra esas cuentas (POST /v1/accounting/bank_movements/{id}/post). Sin IVA ni ISR contesta parameter_invalid en month; en un mes cerrado, period_closed.
     #
     # POST /v1/accounting/tax_determinations/{month}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/create-tax-determination
@@ -15029,6 +15747,8 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :issuer El emisor (iss_…).
     # @option params [Numeric] :isr (obligatorio) El pago provisional de ISR del mes en pesos (0 si no hay).
+    # @option params [Numeric] :vat_balance_applied Cuánto del IVA del mes paga con saldos a favor de meses anteriores (artículo 6 de la Ley del IVA), de 0 a vat.
+    # @option params [Array] :ieps_by_class Cuánto IEPS a favor de meses anteriores compensa de cada clase de bienes (artículo 5 de la Ley del IEPS).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -15045,7 +15765,7 @@ module Fiscalisto
     #
     # @param month [String]
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
-    # @option params [String] :issuer Solo los de este emisor (iss_…).
+    # @option params [String] :issuer El emisor (iss_…).
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -15597,6 +16317,7 @@ module Fiscalisto
     # @option params [String] :issuer Emisor (iss_…).
     # @option params [String] :customer (obligatorio) Un cliente de su catálogo (cus_…), uno con sus datos fiscales (como en POST /v1/invoices: se agrega a sus cli…
     # @option params [Array] :items (obligatorio) Los conceptos, como en POST /v1/invoices.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
@@ -15605,6 +16326,7 @@ module Fiscalisto
     # @option params [String] :use Uso del CFDI (UsoCFDI), clave de c_UsoCFDI.
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [String] :branch La sucursal que vende (brn_…): su factura sale con su código postal y, si es de la frontera, con su IVA.
     # @option params [String] :valid_until Hasta cuándo es válida (AAAA-MM-DD, hasta un año).
     # @option params [String] :terms Condiciones: tiempo de entrega, anticipo, garantía…
     # @option params [Boolean] :auto_invoice Al aceptarla, timbrar la factura sola (con los datos fiscales del cliente; si no los tiene, la página se los…
@@ -15665,6 +16387,7 @@ module Fiscalisto
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
     # @option params [String] :customer Un cliente de su catálogo (cus_…), uno con sus datos fiscales (como en POST /v1/invoices: se agrega a sus cli…
     # @option params [Array] :items Los conceptos, como en POST /v1/invoices.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
@@ -15674,6 +16397,7 @@ module Fiscalisto
     # @option params [String] :notes Observaciones que aparecen en el PDF (no van en el XML).
     # @option params [String] :valid_until Hasta cuándo es válida (AAAA-MM-DD, hasta un año).
     # @option params [String] :terms Condiciones: tiempo de entrega, anticipo, garantía…
+    # @option params [String] :branch La sucursal que vende (brn_…): su factura sale con su código postal y, si es de la frontera, con su IVA.
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
@@ -15988,6 +16712,7 @@ module Fiscalisto
     # @option params [Array] :items Los conceptos, como en POST /v1/invoices (hasta 200).
     # @option params [Boolean] :confirm Confirmarlo en el mismo paso (por omisión false: queda en draft).
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
@@ -16001,6 +16726,8 @@ module Fiscalisto
     # @option params [Integer] :payment_days Días de crédito (0: de contado).
     # @option params [String] :invoice_policy Qué se factura: delivered (por omisión), lo ya entregado; ordered, todo lo pedido desde el inicio (por ejempl…
     # @option params [String] :ship_to Dónde se entrega.
+    # @option params [String] :branch La sucursal que vende (brn_…): sus facturas salen con su código postal y, si es de la frontera, con su IVA.
+    # @option params [String] :warehouse El almacén del que sale (whs_…): ahí se aparta lo pedido al confirmarlo.
     # @option params [String] :terms Condiciones del pedido.
     # @option params [String] :internal_note Nota interna (su cliente no la ve).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -16062,6 +16789,7 @@ module Fiscalisto
     # @option params [String] :customer Un cliente de su catálogo (cus_…) o uno con sus datos fiscales (como en POST /v1/invoices: se agrega a sus cl…
     # @option params [Array] :items Los conceptos, como en POST /v1/invoices (hasta 200).
     # @option params [Hash] :metadata Sus propios datos: hasta 50 llaves de 40 caracteres con valores de texto de hasta 500.
+    # @option params [Boolean] :use_price_list true: los conceptos con product y sin unit_price toman el precio del cliente (su lista de precios o la de su…
     # @option params [String] :currency Moneda, clave ISO 4217 de c_Moneda (MXN, USD, EUR…).
     # @option params [Numeric] :exchange_rate Tipo de cambio a pesos (TipoCambio).
     # @option params [String] :payment_form Forma de pago (FormaPago), clave de c_FormaPago: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 28 déb…
@@ -16075,6 +16803,8 @@ module Fiscalisto
     # @option params [Integer] :payment_days Días de crédito (0: de contado).
     # @option params [String] :invoice_policy Qué se factura: delivered (por omisión), lo ya entregado; ordered, todo lo pedido desde el inicio (por ejempl…
     # @option params [String] :ship_to Dónde se entrega.
+    # @option params [String] :branch La sucursal que vende (brn_…): sus facturas salen con su código postal y, si es de la frontera, con su IVA.
+    # @option params [String] :warehouse El almacén del que sale (whs_…): ahí se aparta lo pedido al confirmarlo.
     # @option params [String] :terms Condiciones del pedido.
     # @option params [String] :internal_note Nota interna (su cliente no la ve).
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
@@ -16123,6 +16853,7 @@ module Fiscalisto
     #
     # @param id [String]
     # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :warehouse El almacén del que sale (whs_…).
     # @option params [Array] :items Cuánto sale de cada concepto.
     # @option params [String] :delivered_on Por omisión, hoy.
     # @option params [String] :carrier Transporte.
@@ -17025,6 +17756,16 @@ module Fiscalisto
     end
 
     # Cumplimiento SAT.
+    def materiality_evidence_requests
+      @materiality_evidence_requests ||= MaterialityEvidenceRequestsResource.new(self)
+    end
+
+    # Cumplimiento SAT.
+    def materiality_dossiers
+      @materiality_dossiers ||= MaterialityDossiersResource.new(self)
+    end
+
+    # Cumplimiento SAT.
     def sat_reviews
       @sat_reviews ||= SatReviewsResource.new(self)
     end
@@ -17274,6 +18015,11 @@ module Fiscalisto
       @tickets ||= TicketsResource.new(self)
     end
 
+    # Autofactura.
+    def global_invoices
+      @global_invoices ||= GlobalInvoicesResource.new(self)
+    end
+
     # Punto de venta.
     def pos
       @pos ||= PosResource.new(self)
@@ -17287,6 +18033,21 @@ module Fiscalisto
     # Contabilidad.
     def vat_refund_requests
       @vat_refund_requests ||= VatRefundRequestsResource.new(self)
+    end
+
+    # Contabilidad.
+    def income_tax_settings
+      @income_tax_settings ||= IncomeTaxSettingsResource.new(self)
+    end
+
+    # Contabilidad.
+    def foreign_suppliers
+      @foreign_suppliers ||= ForeignSuppliersResource.new(self)
+    end
+
+    # Contabilidad.
+    def foreign_operations
+      @foreign_operations ||= ForeignOperationsResource.new(self)
     end
 
     # Contabilidad.
@@ -17357,6 +18118,11 @@ module Fiscalisto
     # Contabilidad.
     def resico_annual_returns
       @resico_annual_returns ||= ResicoAnnualReturnsResource.new(self)
+    end
+
+    # Contabilidad.
+    def cash_flow_annual_returns
+      @cash_flow_annual_returns ||= CashFlowAnnualReturnsResource.new(self)
     end
 
     # Contabilidad.
