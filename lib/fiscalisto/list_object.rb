@@ -17,7 +17,7 @@ module Fiscalisto
       @first = nil
     end
 
-    # La primera página como la contesta la API (object, data, has_more, url).
+    # La primera página como la contesta la API, con next_cursor cuando lo hay.
     def first_page
       @first ||= @page.call(nil)
     end
@@ -49,7 +49,9 @@ module Fiscalisto
         (@forward ? items.reverse : items).each(&block)
         break if !page["has_more"] || items.empty?
 
-        page = @page.call((@forward ? items.first : items.last)["id"])
+        cursor = @forward ? nil : page["next_cursor"]
+        cursor = (@forward ? items.first : items.last)["id"] if !cursor.is_a?(String) || cursor.empty?
+        page = @page.call(cursor)
       end
       self
     end

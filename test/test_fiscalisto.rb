@@ -54,8 +54,9 @@ def answer(status, body, headers = {})
   Fiscalisto::HttpResponse.new(status: status, headers: headers, body: data)
 end
 
-def page(ids, more)
-  answer(200, { "object" => "list", "data" => ids.map { |i| { "id" => i } }, "has_more" => more })
+def page(ids, more, next_cursor: nil)
+  answer(200, { "object" => "list", "data" => ids.map { |i| { "id" => i } },
+                "has_more" => more, "next_cursor" => next_cursor }.compact)
 end
 
 class ClientTest < Minitest::Test
@@ -285,10 +286,20 @@ class ClientTest < Minitest::Test
     assert_equal ["cus_1"], f.customers.list.first(1).map(&:id)
     assert_equal 1, fake.requests.length
     # ending_before walks toward the newest, oldest first.
-    fake = Fake.new(page(%w[evt_3 evt_2], true), page(%w[evt_4], false))
+    fake = Fake.new(page(%w[evt_3 evt_2], true, next_cursor: "ignored"), page(%w[evt_4], false))
     f, = client(fake)
     assert_equal %w[evt_2 evt_3 evt_4], f.events.list(ending_before: "evt_1", limit: 2).map(&:id)
     assert fake.requests[1].url.end_with?("ending_before=evt_3&limit=2")
+  end
+
+  def test_drafts_keep_filters_and_use_the_page_cursor
+    fake = Fake.new(page(%w[inv_2], true, next_cursor: "draft+/="), page(%w[inv_1], false))
+    f, = client(fake)
+    listing = f.invoices.list(status: "draft", limit: 1)
+    assert_equal "draft+/=", listing[:next_cursor]
+    assert_equal %w[inv_2 inv_1], listing.map(&:id)
+    assert_equal 2, fake.requests.length
+    assert fake.requests[1].url.end_with?("/v1/invoices?status=draft&limit=1&starting_after=draft%2B%2F%3D")
   end
 
   def test_net_http_transport
