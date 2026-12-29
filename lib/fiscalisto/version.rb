@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Fiscalisto
-  VERSION = "0.1.269"
+  VERSION = "0.1.270"
   # La versión de la API para la que se hizo este SDK: va en cada solicitud (Fiscalisto-Version).
-  API_VERSION = "2026-12-24"
+  API_VERSION = "2026-12-30"
 end
