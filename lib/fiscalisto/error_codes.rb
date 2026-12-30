@@ -247,6 +247,9 @@ module Fiscalisto
     # El portal IDSE del IMSS no contestó o cortó la sesión (502). Los timbres de movimientos que no llegaron a enviarse se devuelven al saldo.
     IDSE_UNAVAILABLE = "idse_unavailable"
 
+    # El RFC es de una empresa de Fiscalisto y nadie ha autorizado consultar al IMSS con su e.firma. Un administrador lo autoriza en Cumplimiento SAT; la API no puede darlo.
+    IMSS_AUTHORIZATION_REQUIRED = "imss_authorization_required"
+
     # Ese ajuste por INPC ya se decidió (aceptado o con el precio mantenido) o ya no está por decidir. Vea los abiertos en GET /v1/inpc_adjustments.
     INPC_ADJUSTMENT_DECIDED = "inpc_adjustment_decided"
 
@@ -529,7 +532,7 @@ module Fiscalisto
     # Solo se marca como pagada una factura de ingreso recibida y vigente: una PPD que siga por pagar, o una PUE para anotar de dónde salió el dinero. El mensaje dice por qué esta no.
     SAT_INVOICE_NOT_MARKABLE = "sat_invoice_not_markable"
 
-    # Lo que pidió de ese emisor se consultó en el SAT hace menos de 10 minutos, o su consulta anterior de CFDI cancelados sigue en proceso. No se usó ningún timbre. Retry-After dice en cuántos segundos reintentar; lo que ya trajo se lee sin timbres.
+    # Lo que pidió de ese emisor se consultó en el SAT (o en el IMSS) hace menos de 10 minutos, o su consulta anterior de CFDI cancelados o de la opinión del IMSS sigue en proceso. No se usó ningún timbre. Retry-After dice en cuántos segundos reintentar; lo que ya trajo se lee sin timbres.
     SAT_REFRESH_TOO_SOON = "sat_refresh_too_soon"
 
     # El SAT rechazó la solicitud de descarga. El mensaje trae su motivo, por ejemplo que ya se pidió el mismo periodo con los mismos filtros demasiadas veces (el SAT pone un límite de por vida).
@@ -710,6 +713,7 @@ module Fiscalisto
       IDSE_SEND_DISABLED,
       IDSE_TOO_SOON,
       IDSE_UNAVAILABLE,
+      IMSS_AUTHORIZATION_REQUIRED,
       INPC_ADJUSTMENT_DECIDED,
       INPC_INVALID,
       INSUFFICIENT_BALANCE,
