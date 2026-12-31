@@ -1477,6 +1477,7 @@ module Fiscalisto
     # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :issuer Solo los de este emisor (iss_…).
     # @option params [String] :customer El RFC incluye todos los nombres que lo comparten.
+    # @option params [Boolean] :exclude_set_aside Deje fuera las PPD marcadas como pagadas sin complemento o incobrables (mark_paid y mark_uncollectible de /v1…
     # @param opts [Hash, nil] timeout, max_retries, expand
     # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -13901,6 +13902,7 @@ module Fiscalisto
     # @option params [String] :date[gt] Con fecha después de, sin incluirlo.
     # @option params [String] :date[lte] Con fecha hasta, incluido.
     # @option params [String] :date[lt] Con fecha antes de, sin incluirlo.
+    # @option params [Boolean] :only_outstanding Solo las PPD abiertas: sin pagar o pagadas en parte.
     # @option params [String] :cost_center Solo las de este centro de costo (ccn_…), o none para las que no tienen.
     # @option params [String] :tag Solo las que llevan esta etiqueta (tag_…).
     # @option params [String] :cash_confirmation Solo las PUE recibidas en efectivo que la empresa pide confirmar: pending (nadie ha anotado de dónde salió el…
@@ -14046,9 +14048,9 @@ module Fiscalisto
       @client.list_call("/v1/sat_invoices/#{Core.path(id)}/payments", params, opts, kw)
     end
 
-    # Marcar como pagada una factura recibida
+    # Marcar como pagada una factura PPD
     #
-    # Una factura PPD recibida que la empresa pagó (en efectivo, de caja chica, con un reembolso…) y cuyo proveedor no emitió el complemento de pago: sale de Por pagar como pagada sin complemento, con cuándo, cómo y de dónde se pagó. El SAT la sigue viendo sin pagar: hasta que llegue el complemento, el IVA no se acredita, ni el gasto se deduce si es de los que se deducen al pagarse. En una PUE recibida, que ya está pagada, solo anota de dónde salió el dinero (money_source). Lo marcado se ve en paid_otherwise.
+    # Una factura PPD que ya se pagó y nunca tuvo complemento de pago. Emitida: la que su cliente le pagó hace años sin que usted emitiera el complemento; sale de Por cobrar. Recibida: la que la empresa pagó (en efectivo, de caja chica, con un reembolso…) y cuyo proveedor no lo emitió; sale de Por pagar. Queda como pagada sin complemento, con cuándo y cómo se pagó. El SAT la sigue viendo sin pagar: hasta que haya complemento, el IVA de una recibida no se acredita, ni el gasto se deduce si es de los que se deducen al pagarse. En una PUE recibida, que ya está pagada, solo anota de dónde salió el dinero (money_source). Lo marcado se ve en paid_otherwise.
     #
     # POST /v1/sat_invoices/{id}/mark_paid
     # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/mark-sat-invoice-paid
@@ -14066,9 +14068,26 @@ module Fiscalisto
       @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/mark_paid", params, opts, kw, send: :body, idempotent: true)
     end
 
-    # Quitar la marca de pagada
+    # Marcar como incobrable una factura emitida
     #
-    # Deshace mark_paid (o lo que marcó una regla de Pagos de facturas recibidas): una PPD vuelve a Por pagar y una PUE pierde su origen del dinero. Una regla ya no la vuelve a marcar.
+    # Una factura PPD emitida que el cliente no va a pagar: sale de Por cobrar, de Inicio y de la cobranza automática, y uncollectible queda en true. El SAT la sigue viendo sin pagar y la marca no la hace deducible. Si después llega su complemento de pago, queda pagada.
+    #
+    # POST /v1/sat_invoices/{id}/mark_uncollectible
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/mark-sat-invoice-uncollectible
+    #
+    # @param id [String]
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :note Una nota, hasta 500 caracteres.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def mark_uncollectible(id, params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/mark_uncollectible", params, opts, kw, send: :body, idempotent: true)
+    end
+
+    # Quitar la marca de pagada o incobrable
+    #
+    # Deshace mark_paid y mark_uncollectible (o lo que marcó una regla de Pagos de facturas recibidas): una PPD vuelve a Por cobrar o a Por pagar y una PUE pierde su origen del dinero. Una regla ya no la vuelve a marcar.
     #
     # POST /v1/sat_invoices/{id}/mark_unpaid
     # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/mark-sat-invoice-unpaid
@@ -15458,15 +15477,16 @@ module Fiscalisto
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :issuer Solo los de este emisor (iss_…).
     # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
     # @option params [String] :created[lte] Creados hasta, incluido.
     # @option params [String] :created[lt] Creados antes de, sin incluirlo.
     # @param opts [Hash, nil] timeout, max_retries, expand
-    # @return [FiscalistoObject]
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_registers(params = nil, opts = nil, **kw)
-      @client.call("GET", "/v1/pos/registers", params, opts, kw, send: :query)
+      @client.list_call("/v1/pos/registers", params, opts, kw)
     end
 
     # Crear una caja
@@ -15551,12 +15571,13 @@ module Fiscalisto
     #
     # @param params [Hash, nil] los parámetros de la dirección (también como palabras clave)
     # @option params [String] :issuer Solo los de este emisor (iss_…).
-    # @option params [Integer] :limit Cuántos turnos devolver, de 1 a 100.
+    # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @param opts [Hash, nil] timeout, max_retries, expand
-    # @return [FiscalistoObject]
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_sessions(params = nil, opts = nil, **kw)
-      @client.call("GET", "/v1/pos/sessions", params, opts, kw, send: :query)
+      @client.list_call("/v1/pos/sessions", params, opts, kw)
     end
 
     # Abrir un turno de caja
@@ -15700,15 +15721,16 @@ module Fiscalisto
     # @option params [String] :station Estación: `all`, `cocina` o `barra`.
     # @option params [Boolean] :include_bumped Si es `true`, incluye comandas entregadas recientemente.
     # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
     # @option params [String] :created[lte] Creados hasta, incluido.
     # @option params [String] :created[lt] Creados antes de, sin incluirlo.
     # @param opts [Hash, nil] timeout, max_retries, expand
-    # @return [FiscalistoObject]
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_kds_orders(params = nil, opts = nil, **kw)
-      @client.call("GET", "/v1/pos/kds", params, opts, kw, send: :query)
+      @client.list_call("/v1/pos/kds", params, opts, kw)
     end
 
     # Enviar comanda a la pantalla de cocina o barra (KDS)
@@ -15764,15 +15786,16 @@ module Fiscalisto
     # @option params [String] :issuer Solo los de este emisor (iss_…).
     # @option params [String] :kind Filtrar por tipo: `gift_card`, `store_credit` o `all`.
     # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
     # @option params [String] :created[lte] Creados hasta, incluido.
     # @option params [String] :created[lt] Creados antes de, sin incluirlo.
     # @param opts [Hash, nil] timeout, max_retries, expand
-    # @return [FiscalistoObject]
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_gift_cards(params = nil, opts = nil, **kw)
-      @client.call("GET", "/v1/pos/gift_cards", params, opts, kw, send: :query)
+      @client.list_call("/v1/pos/gift_cards", params, opts, kw)
     end
 
     # Emitir una tarjeta de regalo recargable
@@ -15828,15 +15851,16 @@ module Fiscalisto
     # @option params [String] :issuer Solo los de este emisor (iss_…).
     # @option params [String] :search Buscar por código `LY-…`, nombre, correo, teléfono o RFC.
     # @option params [Integer] :limit Cuántos registros devolver, de 1 a 100.
+    # @option params [String] :starting_after El id del último de la página anterior, para la siguiente.
     # @option params [String] :created[gte] Creados desde, incluido.
     # @option params [String] :created[gt] Creados después de, sin incluirlo.
     # @option params [String] :created[lte] Creados hasta, incluido.
     # @option params [String] :created[lt] Creados antes de, sin incluirlo.
     # @param opts [Hash, nil] timeout, max_retries, expand
-    # @return [FiscalistoObject]
+    # @return [ListObject] que se recorre sola (each, map, first(50)…)
     # @raise [Fiscalisto::Error] si la API contesta un error
     def list_loyalty_accounts(params = nil, opts = nil, **kw)
-      @client.call("GET", "/v1/pos/loyalty", params, opts, kw, send: :query)
+      @client.list_call("/v1/pos/loyalty", params, opts, kw)
     end
 
     # Inscribir un cliente al programa de lealtad
