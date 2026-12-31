@@ -1347,7 +1347,7 @@ module Fiscalisto
 
     # Marcar por cobrar
     #
-    # Una factura PUE que el cliente aún no paga (le paga este mes): queda unpaid hasta POST /v1/invoices/{id}/mark_paid. Si el mes termina sin pago, la ley pide sustituirla por una PPD (regla 2.7.1.39 de la RMF).
+    # Una factura PUE que el cliente aún no paga (le paga este mes): queda unpaid hasta POST /v1/invoices/{id}/mark_paid. Si el mes termina sin pago, la ley pide sustituirla por una PPD (regla 2.7.1.38 de la RMF 2027).
     #
     # POST /v1/invoices/{id}/mark_unpaid
     # https://fiscalisto.com/docs/api/referencia/cuentas-por-cobrar/mark-invoice-unpaid
@@ -9969,7 +9969,7 @@ module Fiscalisto
 
     # Ver el expediente de la empresa
     #
-    # Como Expediente de la empresa: los datos de la sociedad, sus socios y capital social, quiénes son sus beneficiarios controladores hoy y por qué (CFF 32-B Ter y regla 2.8.1.20 de la RMF), qué datos les faltan y sus pendientes, cada uno con su fecha y su artículo. started es false mientras no se ha capturado nada: empiece con POST /v1/company_file/start.
+    # Como Expediente de la empresa: los datos de la sociedad, sus socios y capital social, quiénes son sus beneficiarios controladores hoy y por qué (CFF 32-B Ter y regla 2.8.1.19 de la RMF 2027), qué datos les faltan y sus pendientes, cada uno con su fecha y su artículo. started es false mientras no se ha capturado nada: empiece con POST /v1/company_file/start.
     #
     # GET /v1/company_file
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-company-file
@@ -9999,10 +9999,10 @@ module Fiscalisto
     # @option params [String] :registry Folio mercantil electrónico.
     # @option params [String] :administration sole (administrador único o gerente) o board (consejo).
     # @option params [Array] :share_classes Las series de acciones: reemplaza la lista.
-    # @option params [String] :share_custody Dónde se guardan los títulos (regla 2.8.1.22, fracción XVII).
+    # @option params [String] :share_custody Dónde se guardan los títulos (regla 2.8.1.21, fracción XVII).
     # @option params [Integer] :notice_days Días antes de la asamblea que piden sus estatutos para convocar; null: los de la ley.
     # @option params [Boolean] :written_resolutions true si sus estatutos permiten resoluciones unánimes fuera de asamblea (LGSM 178).
-    # @option params [String] :procedure Cómo identifica la empresa a sus beneficiarios controladores (regla 2.8.1.21); null: el modelo de Fiscalisto.
+    # @option params [String] :procedure Cómo identifica la empresa a sus beneficiarios controladores (regla 2.8.1.20); null: el modelo de Fiscalisto.
     # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
     # @return [FiscalistoObject]
     # @raise [Fiscalisto::Error] si la API contesta un error
@@ -10050,7 +10050,7 @@ module Fiscalisto
 
     # Descargar los beneficiarios controladores
     #
-    # El PDF que pide el SAT: cada beneficiario controlador con los datos de la regla 2.8.1.22, su cadena y el procedimiento con que se identificó. Con confirmation, como estaba ese día. Queda en la bitácora.
+    # El PDF que pide el SAT: cada beneficiario controlador con los datos de la regla 2.8.1.21, su cadena y el procedimiento con que se identificó. Con confirmation, como estaba ese día. Queda en la bitácora.
     #
     # GET /v1/company_file/beneficial_owners/pdf
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/get-beneficial-owners-pdf
@@ -10166,7 +10166,7 @@ module Fiscalisto
 
     # Agregar una persona al expediente
     #
-    # Un socio, beneficiario controlador, administrador o empresa de la cadena, con lo que pide la regla 2.8.1.22 de la RMF. Mande lo que tenga: GET /v1/company_file dice qué falta. Lo que tiene de la empresa va en /v1/share_movements, y quién está detrás de una empresa, en /v1/ownership_links.
+    # Un socio, beneficiario controlador, administrador o empresa de la cadena, con lo que pide la regla 2.8.1.21 de la RMF 2027. Mande lo que tenga: GET /v1/company_file dice qué falta. Lo que tiene de la empresa va en /v1/share_movements, y quién está detrás de una empresa, en /v1/ownership_links.
     #
     # POST /v1/legal_parties
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-legal-party
@@ -10523,7 +10523,7 @@ module Fiscalisto
 
     # Registrar un cargo
     #
-    # Administrador único o gerente, miembro del consejo, secretario, comisario o representante legal. Quien administra es el beneficiario controlador cuando no resulta nadie más (regla 2.8.1.20).
+    # Administrador único o gerente, miembro del consejo, secretario, comisario o representante legal. Quien administra es el beneficiario controlador cuando no resulta nadie más (regla 2.8.1.19).
     #
     # POST /v1/company_roles
     # https://fiscalisto.com/docs/api/referencia/cumplimiento-sat/create-company-role
@@ -14429,7 +14429,7 @@ module Fiscalisto
 
     # Listar solicitudes de cancelación recibidas
     #
-    # Las facturas recibidas cuyo proveedor pidió cancelarlas y esperan su respuesta, las más recientes primero (las que la app muestra para «Responder»). Sin respuesta en 3 días hábiles, el SAT la da por aceptada: responda con POST /v1/cancellation_requests/{id}/answer.
+    # Las facturas recibidas cuyo proveedor pidió cancelarlas y esperan su respuesta, las más recientes primero (las que la app muestra para «Responder»). Sin respuesta en 3 días hábiles, el SAT la da por aceptada, salvo hidrocarburos y petrolíferos: responda con POST /v1/cancellation_requests/{id}/answer.
     #
     # GET /v1/cancellation_requests
     # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/list-cancellation-requests
@@ -16549,6 +16549,8 @@ module Fiscalisto
     # @option params [Boolean] :audited_statements corporation o business_activity: true si dictamina sus estados financieros ese ejercicio (artículo 32-A del C…
     # @option params [Numeric] :border_region_percent corporation o business_activity inscrita en el estímulo de la región fronteriza: el porcentaje de sus ingreso…
     # @option params [String] :deductions_limit corporation, desde 2027, si su última declaración anual tuvo ingresos de más de 50 millones de pesos: up_to_l…
+    # @option params [Integer] :small_annual_return_month corporation con deductions_limit, solo en 2027: el mes (1 a 12) en que presentó su declaración anual de 2026…
+    # @option params [Boolean] :quarterly_payments resico o resico_corporation, desde 2027: true si declara su ISR por trimestre, a más tardar el 17 de abril, j…
     # @option params [Boolean] :ieps_creditable true: acredita el IEPS que le trasladan, así que no es gasto (artículo 28, fracción XV).
     # @option params [Hash] :ieps_creditable_classes Lo mismo por clase de bien, por su inciso del artículo 2, fracción I de la Ley del IEPS (A, B, C, D, F, G, H,…
     # @option params [String] :machinery_activity La actividad en que usa su otra maquinaria y equipo, que da su tasa de depreciación (artículo 35, o 209 en RE…
@@ -17639,7 +17641,7 @@ module Fiscalisto
 
     # Calcular la declaración anual del sector primario, coordinados o cooperativas
     #
-    # El borrador de la declaración anual de las personas morales que calculan con flujo de efectivo: actividades agrícolas, ganaderas, silvícolas y pesqueras (régimen 622, artículo 74 de la Ley del ISR), coordinados del autotransporte (624, artículos 72 y 73) y cooperativas de producción (620, artículos 194 y 195). Ingresos cobrados menos deducciones pagadas, la PTU y las pérdidas de años anteriores dan taxable_profit. El sector primario lleva la exención por socio y la reducción del 30% del ISR (reglas 3.8.1 y 3.8.2 de la RMF 2026). Si cumple por cuenta de sus integrantes, el ISR sale por cada uno. En una cooperativa el ISR es de cada socio: income_tax_determined es false y no se calcula. balance es positivo a cargo y negativo a favor; due_date, el día en que vence. Otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
+    # El borrador de la declaración anual de las personas morales que calculan con flujo de efectivo: actividades agrícolas, ganaderas, silvícolas y pesqueras (régimen 622, artículo 74 de la Ley del ISR), coordinados del autotransporte (624, artículos 72 y 73) y cooperativas de producción (620, artículos 194 y 195). Ingresos cobrados menos deducciones pagadas, la PTU y las pérdidas de años anteriores dan taxable_profit. El sector primario lleva la exención por socio y la reducción del 30% del ISR (reglas 3.7.1 y 3.7.2 de la RMF 2027). Si cumple por cuenta de sus integrantes, el ISR sale por cada uno. En una cooperativa el ISR es de cada socio: income_tax_determined es false y no se calcula. balance es positivo a cargo y negativo a favor; due_date, el día en que vence. Otro emisor contesta regime_not_applicable. En el año en curso es una estimación de enero al mes actual (o through_month), con estimated en true. Es un papel de trabajo para revisar antes de presentar en el SAT. Como Estados financieros › Declaración anual en la app.
     #
     # GET /v1/accounting/cash_flow_annual_returns/{year}
     # https://fiscalisto.com/docs/api/referencia/contabilidad/get-cash-flow-annual-return
