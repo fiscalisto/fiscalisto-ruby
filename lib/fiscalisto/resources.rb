@@ -14100,6 +14100,32 @@ module Fiscalisto
       @client.call("POST", "/v1/sat_invoices/#{Core.path(id)}/mark_unpaid", nil, opts, kw, idempotent: true)
     end
 
+    # Marcar varias facturas como pagadas o incobrables
+    #
+    # Lo mismo que mark_paid, mark_uncollectible y mark_unpaid, en hasta 1,000 facturas PPD por llamada: las de ids, o todas las abiertas hasta date_lte, de la más antigua a la más reciente. Con dry_run: true responde cuáles serían y cuánto suman, sin cambiar nada. Las de ids que no se pueden marcar quedan como estaban y vuelven en skipped con su motivo. Si has_more es true, repita la misma llamada hasta que sea false.
+    #
+    # POST /v1/sat_invoices/bulk
+    # https://fiscalisto.com/docs/api/referencia/descargas-del-sat/bulk-sat-invoices
+    #
+    # @param params [Hash, nil] el cuerpo (también como palabras clave)
+    # @option params [String] :issuer El emisor (iss_…).
+    # @option params [String] :direction (obligatorio) issued: facturas emitidas (Por cobrar).
+    # @option params [String] :action (obligatorio) mark_paid: ya se pagaron, sin complemento.
+    # @option params [Array] :ids Las facturas (sat_…), hasta 1,000 y de un mismo emisor.
+    # @option params [String] :date_lte En vez de ids: todas las PPD abiertas con fecha de ese día o anterior (AAAA-MM-DD).
+    # @option params [String] :counterparty_tax_id Con date_lte: solo las de este cliente o proveedor, por su RFC.
+    # @option params [Boolean] :dry_run true: responde lo que cambiaría, sin cambiar nada.
+    # @option params [String] :paid_on mark_paid: el día en que se pagaron (AAAA-MM-DD, no después de hoy), el mismo para todas.
+    # @option params [String] :payment_form mark_paid: con qué se pagaron, clave c_FormaPago (03 transferencia…).
+    # @option params [String] :money_source mark_paid, solo recibidas: de dónde salió el dinero: petty_cash, reimbursement, bank u other.
+    # @option params [String] :note mark_paid y mark_uncollectible: una nota para todas, hasta 500 caracteres.
+    # @param opts [Hash, nil] idempotency_key, timeout, max_retries, expand
+    # @return [FiscalistoObject]
+    # @raise [Fiscalisto::Error] si la API contesta un error
+    def bulk(params = nil, opts = nil, **kw)
+      @client.call("POST", "/v1/sat_invoices/bulk", params, opts, kw, send: :body, idempotent: true)
+    end
+
     # Marcar como revisados los hallazgos de una factura
     #
     # Como «Marcar como revisado» en la factura: los hallazgos que nombre en codes (o todos) dejan de contar en GET /v1/sat_findings. Uno que la factura no tiene contesta un error.
